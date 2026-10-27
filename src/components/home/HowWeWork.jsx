@@ -1,4 +1,13 @@
 import { Box, Typography } from "@mui/material";
+import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
+import EngineeringRoundedIcon from "@mui/icons-material/EngineeringRounded";
+import LocalShippingRoundedIcon from "@mui/icons-material/LocalShippingRounded";
+import { motion, useReducedMotion } from "framer-motion";
+import { Reveal, RevealGroup, RevealItem } from "../common/Reveal";
+
+const MotionBox = motion.create(Box);
+const EASE_CSS = "cubic-bezier(0.22, 1, 0.36, 1)";
+const EASE = [0.22, 1, 0.36, 1];
 
 const steps = [
   {
@@ -6,219 +15,303 @@ const steps = [
     title: "Understand Requirements",
     description:
       "We begin by deeply understanding your industrial process, production goals, and technical constraints through detailed consultations to design the perfect custom SPM solution.",
-    icon: "🔍",
+    Icon: SearchRoundedIcon,
   },
   {
     number: "02",
     title: "Design & Engineer",
     description:
       "Our engineers design a custom SPM solution tailored precisely to your specifications — optimized for efficiency, safety, and reliability for your industrial automation needs.",
-    icon: "⚙️",
+    Icon: EngineeringRoundedIcon,
   },
   {
     number: "03",
     title: "Build & Deliver",
     description:
       "We manufacture, test, and deliver the special purpose machine to your facility — with full installation support and after-service assistance.",
-    icon: "🚀",
+    Icon: LocalShippingRoundedIcon,
   },
 ];
 
+// column gap used by both the timeline row and the card row (sm and up)
+const GAP = { sm: "16px", md: "24px", lg: "32px" };
+const LINE_W = {
+  sm: "calc(100% + 16px)",
+  md: "calc(100% + 24px)",
+  lg: "calc(100% + 32px)",
+};
+
+/* One node of the timeline: numbered circle + line to the next node */
+function TimelineNode({ step, index, isLast, reduce }) {
+  const delay = index * 0.7;
+  return (
+    <Box sx={{ position: "relative", display: "flex", justifyContent: "center", height: 64 }}>
+      {/* connector to the next circle */}
+      {!isLast && (
+        <Box
+          sx={{
+            position: "absolute",
+            top: "50%",
+            left: "50%",
+            width: LINE_W,
+            height: 3,
+            mt: "-1.5px",
+            borderRadius: 2,
+            backgroundColor: "rgba(255,196,0,0.25)",
+            overflow: "hidden",
+          }}
+        >
+          <MotionBox
+            initial={reduce ? false : { scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true, amount: 0.8 }}
+            transition={{ duration: 0.7, delay: delay + 0.35, ease: "easeInOut" }}
+            sx={{
+              width: "100%",
+              height: "100%",
+              transformOrigin: "left",
+              background: "linear-gradient(90deg, #FFC400, #ffd54d)",
+            }}
+          />
+        </Box>
+      )}
+
+      {/* numbered circle */}
+      <MotionBox
+        initial={reduce ? false : { scale: 0, opacity: 0 }}
+        whileInView={{ scale: 1, opacity: 1 }}
+        viewport={{ once: true, amount: 0.8 }}
+        transition={{ type: "spring", stiffness: 260, damping: 18, delay }}
+        sx={{
+          position: "relative",
+          zIndex: 1,
+          width: 64,
+          height: 64,
+          borderRadius: "50%",
+          backgroundColor: "#071b3f",
+          color: "#FFC400",
+          border: "3px solid #FFC400",
+          boxShadow: "0 0 0 6px #fff, 0 10px 24px rgba(7,27,63,0.25)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontWeight: 800,
+          fontSize: "20px",
+          letterSpacing: "0.02em",
+        }}
+      >
+        {step.number}
+      </MotionBox>
+    </Box>
+  );
+}
+
 function HowWeWork() {
+  const reduce = useReducedMotion();
+
   return (
     <Box
+      component="section"
       sx={{
+        position: "relative",
         px: { xs: "16px", sm: "5%" },
-        py: { xs: "40px", sm: "60px", md: "80px", lg: "100px" },
+        py: { xs: "56px", sm: "72px", md: "96px", lg: "112px" },
         backgroundColor: "#ffffff",
         width: "100%",
         boxSizing: "border-box",
+        overflow: "hidden",
       }}
     >
       <Box sx={{ maxWidth: "1440px", width: "100%", mx: "auto" }}>
-        <Box sx={{ textAlign: "center", mb: { xs: 4, sm: 5, md: 6 } }}>
-          <Typography
-            variant="overline"
-            sx={{
-              color: "#7a6000", // ✅ was #D4AF37 (fails on white), now passes 4.5:1
-              fontWeight: 900,
-              letterSpacing: 2,
-              fontSize: { xs: "11px", sm: "12px", md: "13px" },
-            }}
-          >
-            OUR PROCESS
-          </Typography>
+        {/* Header */}
+        <Box sx={{ textAlign: "center", mb: { xs: 5, sm: 6, md: 8 } }}>
+          <Reveal>
+            <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1.5 }}>
+              <Box sx={{ width: 28, height: 3, borderRadius: 2, backgroundColor: "#FFC400" }} />
+              <Typography
+                variant="overline"
+                sx={{
+                  color: "#7a6000",
+                  fontWeight: 800,
+                  letterSpacing: 2,
+                  lineHeight: 1,
+                  fontSize: { xs: "11px", sm: "12px", md: "13px" },
+                }}
+              >
+                OUR PROCESS
+              </Typography>
+              <Box sx={{ width: 28, height: 3, borderRadius: 2, backgroundColor: "#FFC400" }} />
+            </Box>
+          </Reveal>
 
-          <Typography
-            component="h2"
-            sx={{
-              fontWeight: 700,
-              mt: 1.5,
-              color: "#071b3f",
-              fontSize: { xs: "22px", sm: "26px", md: "30px", lg: "36px" },
-            }}
-          >
-            How We Build Your SPM Solutions
-          </Typography>
-
-          <Typography
-            sx={{
-              mt: 2,
-              color: "#444", // ✅ was #666
-              maxWidth: "520px",
-              mx: "auto",
-              lineHeight: 1.7,
-              fontSize: { xs: "13px", sm: "14px", md: "15px" },
-            }}
-          >
-            A simple, transparent process from first conversation to final
-            delivery of your custom <strong>special purpose machine</strong> —
-            built around your needs.
-          </Typography>
-        </Box>
-
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: { xs: "column", sm: "row" },
-            gap: { xs: 3, sm: 2, md: 3 },
-            alignItems: "stretch",
-          }}
-        >
-          {steps.map((step, index) => (
-            <Box
-              key={index}
+          <Reveal delay={0.08}>
+            <Typography
+              component="h2"
               sx={{
-                flex: 1,
-                position: "relative",
-                backgroundColor: "#fff",
-                border: "1px solid rgba(255,196,0,0.25)",
-                borderRadius: "16px",
-                p: { xs: 3, sm: 2.5, md: 3.5, lg: 4 },
-                boxShadow: "0 4px 20px rgba(0,0,0,0.05)",
-                transition: "all 0.35s ease",
-                overflow: "hidden",
-                "&::before": {
-                  content: '""',
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  width: "4px",
-                  height: "100%",
-                  backgroundColor: "#FFC400",
-                  borderRadius: "16px 0 0 16px",
-                  transition: "width 0.35s ease",
-                },
-                "&:hover": {
-                  transform: "translateY(-6px)",
-                  boxShadow: "0 16px 40px rgba(0,0,0,0.1)",
-                  borderColor: "rgba(255,196,0,0.6)",
-                  "&::before": { width: "6px" },
-                },
+                fontWeight: 800,
+                mt: 2,
+                color: "#071b3f",
+                letterSpacing: "-0.015em",
+                lineHeight: 1.2,
+                fontSize: { xs: "26px", sm: "32px", md: "40px", lg: "46px" },
               }}
             >
-              <Typography
-                sx={{
-                  position: "absolute",
-                  top: { xs: 10, md: 14 },
-                  right: { xs: 14, md: 18 },
-                  fontWeight: 900,
-                  color: "rgba(255,196,0,0.1)",
-                  fontSize: { xs: "48px", sm: "42px", md: "58px" },
-                  lineHeight: 1,
-                  userSelect: "none",
-                }}
-              >
-                {step.number}
-              </Typography>
+              How We Build Your SPM Solutions
+            </Typography>
+          </Reveal>
 
-              <Box
-                sx={{
-                  width: { xs: 46, md: 52 },
-                  height: { xs: 46, md: 52 },
-                  borderRadius: "12px",
-                  backgroundColor: "rgba(255,196,0,0.1)",
-                  border: "1px solid rgba(255,196,0,0.3)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: { xs: "20px", md: "24px" },
-                  mb: { xs: 2, md: 2.5 },
-                }}
-              >
-                {step.icon}
-              </Box>
-
-              <Typography
-                sx={{
-                  fontSize: { xs: "10px", sm: "10px", md: "11px" },
-                  fontWeight: 700,
-                  color: "#7a6000", // ✅ was #FFC400 (fails on white), now passes 4.5:1
-                  letterSpacing: 1.5,
-                  mb: 0.8,
-                  textTransform: "uppercase",
-                }}
-              >
-                Step {step.number}
-              </Typography>
-
-              <Typography
-                component="h3"
-                sx={{
-                  fontWeight: 700,
-                  color: "#071b3f",
-                  mb: 1.2,
-                  fontSize: { xs: "15px", sm: "14px", md: "16px", lg: "18px" },
-                  lineHeight: 1.3,
-                }}
-              >
-                {step.title}
-              </Typography>
-
-              <Typography
-                sx={{
-                  color: "#444", // ✅ was #666
-                  lineHeight: 1.75,
-                  fontSize: { xs: "13px", sm: "12px", md: "13px", lg: "14px" },
-                }}
-              >
-                {step.description}
-              </Typography>
-            </Box>
-          ))}
+          <Reveal delay={0.16}>
+            <Typography
+              sx={{
+                mt: 2.5,
+                color: "#3d4660",
+                maxWidth: "580px",
+                mx: "auto",
+                lineHeight: 1.8,
+                fontSize: { xs: "14px", sm: "15px", md: "16px" },
+              }}
+            >
+              A simple, transparent process from first conversation to final
+              delivery of your custom <strong>special purpose machine</strong> —
+              built around your needs.
+            </Typography>
+          </Reveal>
         </Box>
 
+        {/* Timeline (tablet and up) */}
         <Box
           sx={{
-            display: { xs: "none", sm: "flex" },
-            alignItems: "center",
-            justifyContent: "center",
-            mt: 4,
+            display: { xs: "none", sm: "grid" },
+            gridTemplateColumns: "repeat(3, 1fr)",
+            columnGap: GAP,
+            mb: 3,
           }}
         >
-          {steps.map((_, index) => (
-            <Box key={index} sx={{ display: "flex", alignItems: "center" }}>
-              <Box
-                sx={{
-                  width: 10,
-                  height: 10,
-                  borderRadius: "50%",
-                  backgroundColor: "#FFC400",
-                  flexShrink: 0,
-                }}
-              />
-              {index < steps.length - 1 && (
-                <Box
-                  sx={{
-                    width: { sm: "160px", md: "260px", lg: "360px" },
-                    height: "2px",
-                    background: "linear-gradient(90deg, #FFC400, rgba(255,196,0,0.2))",
-                  }}
-                />
-              )}
-            </Box>
+          {steps.map((step, i) => (
+            <TimelineNode
+              key={step.number}
+              step={step}
+              index={i}
+              isLast={i === steps.length - 1}
+              reduce={reduce}
+            />
           ))}
         </Box>
+
+        {/* Cards */}
+        <RevealGroup stagger={0.2} amount={0.1}>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+              gap: { xs: 3, ...GAP },
+              alignItems: "stretch",
+            }}
+          >
+            {steps.map(({ number, title, description, Icon }) => (
+              <RevealItem key={number} style={{ height: "100%" }}>
+                <Box
+                  sx={{
+                    position: "relative",
+                    height: "100%",
+                    boxSizing: "border-box",
+                    backgroundColor: "#fff",
+                    border: "1px solid rgba(7,27,63,0.1)",
+                    borderRadius: "16px",
+                    p: { xs: 3, sm: 2.5, md: 3.5, lg: 4 },
+                    boxShadow: "0 4px 20px rgba(7,27,63,0.05)",
+                    overflow: "hidden",
+                    transition: `transform 0.45s ${EASE_CSS}, box-shadow 0.45s ${EASE_CSS}, border-color 0.3s`,
+
+                    // yellow bar down the left edge, grows on hover
+                    "&::before": {
+                      content: '""',
+                      position: "absolute",
+                      top: 0,
+                      left: 0,
+                      width: "4px",
+                      height: "100%",
+                      backgroundColor: "#FFC400",
+                      transition: `width 0.4s ${EASE_CSS}`,
+                    },
+
+                    "@media (hover: hover)": {
+                      "&:hover": {
+                        transform: "translateY(-8px)",
+                        boxShadow: "0 22px 44px rgba(7,27,63,0.14)",
+                        borderColor: "rgba(255,196,0,0.7)",
+                      },
+                      "&:hover::before": { width: "8px" },
+                      "&:hover .step-icon": {
+                        backgroundColor: "#FFC400",
+                        transform: "rotate(-8deg) scale(1.08)",
+                        boxShadow: "0 10px 24px rgba(255,196,0,0.4)",
+                      },
+                    },
+                  }}
+                >
+                  <Box
+                    className="step-icon"
+                    sx={{
+                      width: { xs: 52, md: 58 },
+                      height: { xs: 52, md: 58 },
+                      borderRadius: "14px",
+                      color: "#071b3f",
+                      backgroundColor: "rgba(255,196,0,0.14)",
+                      border: "1px solid rgba(255,196,0,0.4)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      mb: { xs: 2, md: 2.5 },
+                      transition: `all 0.45s ${EASE_CSS}`,
+                    }}
+                  >
+                    <Icon sx={{ fontSize: { xs: 26, md: 30 } }} />
+                  </Box>
+
+                  {/* On phones there's no timeline, so the step number shows here */}
+                  <Typography
+                    sx={{
+                      display: { xs: "block", sm: "none" },
+                      fontSize: "11px",
+                      fontWeight: 800,
+                      color: "#7a6000",
+                      letterSpacing: 1.5,
+                      mb: 0.8,
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    Step {number}
+                  </Typography>
+
+                  <Typography
+                    component="h3"
+                    sx={{
+                      fontWeight: 800,
+                      color: "#071b3f",
+                      mb: 1.4,
+                      letterSpacing: "-0.01em",
+                      fontSize: { xs: "18px", sm: "17px", md: "20px", lg: "22px" },
+                      lineHeight: 1.3,
+                    }}
+                  >
+                    {title}
+                  </Typography>
+
+                  <Typography
+                    sx={{
+                      color: "#3d4660",
+                      lineHeight: 1.8,
+                      fontSize: { xs: "14px", sm: "13.5px", md: "14.5px", lg: "15.5px" },
+                    }}
+                  >
+                    {description}
+                  </Typography>
+                </Box>
+              </RevealItem>
+            ))}
+          </Box>
+        </RevealGroup>
       </Box>
     </Box>
   );

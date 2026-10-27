@@ -1,4 +1,16 @@
+import { useEffect, useRef, useState } from "react";
 import { Box, Typography } from "@mui/material";
+
+/* =====================================================================
+   Infrastructure + Process
+   same visual language as the About section:
+   white / pale blue, navy text, one yellow accent
+   ===================================================================== */
+
+const NAVY = "#071b3f";
+const NAVY_2 = "#0b2a66";
+const YELLOW = "#FFC400";
+const GOLD_TEXT = "#7a6000";
 
 const steps = [
   {
@@ -39,223 +51,396 @@ const steps = [
   },
 ];
 
+const team = ["Designers", "Fitters", "Welders", "Electrical engineers"];
+
+const reduced = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+function useInView(threshold = 0.2) {
+  const ref = useRef(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (reduced() || !("IntersectionObserver" in window)) {
+      setSeen(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setSeen(true);
+          io.disconnect();
+        }
+      },
+      { threshold }
+    );
+    if (ref.current) io.observe(ref.current);
+    return () => io.disconnect();
+  }, [threshold]);
+  return [ref, seen];
+}
+
+const fade = (seen, delay = 0) => ({
+  opacity: seen ? 1 : 0,
+  transform: seen ? "none" : "translateY(18px)",
+  transition: `opacity 0.9s ease ${delay}s, transform 0.9s cubic-bezier(.22,.61,.36,1) ${delay}s`,
+});
+
+const overlineSx = {
+  display: "block",
+  color: GOLD_TEXT,
+  fontWeight: 700,
+  letterSpacing: 2.5,
+  fontSize: { xs: "11px", sm: "12px", md: "13px" },
+};
+
+const h2Sx = {
+  mt: 2,
+  color: NAVY,
+  fontWeight: 700,
+  lineHeight: 1.18,
+  letterSpacing: "-0.01em",
+  fontSize: { xs: "30px", sm: "38px", md: "46px", lg: "54px" },
+};
+
+function Rule({ seen }) {
+  return (
+    <Box
+      sx={{
+        mt: { xs: 3, md: 4 },
+        height: "3px",
+        backgroundColor: YELLOW,
+        width: seen ? "72px" : "0px",
+        transition: "width 1s ease 0.5s",
+      }}
+    />
+  );
+}
+
+/* ===================================================================== */
+
 function Steps() {
+  const [infraRef, infraSeen] = useInView(0.15);
+  const [headRef, headSeen] = useInView(0.3);
+
+  const segRefs = useRef([]);
+  const dotRefs = useRef([]);
+
+  /* timeline fills with yellow as you scroll down it (no re-renders) */
+  useEffect(() => {
+    const still = reduced();
+    let raf = 0;
+
+    const update = () => {
+      raf = 0;
+      const mark = window.innerHeight * 0.6;
+      dotRefs.current.forEach((dot, i) => {
+        if (!dot) return;
+        const on = still || dot.getBoundingClientRect().top + 28 <= mark;
+        dot.dataset.on = on ? "1" : "0";
+        const seg = segRefs.current[i];
+        if (seg) {
+          const r = seg.parentElement.getBoundingClientRect();
+          const f = still ? 1 : clamp((mark - (r.top)) / r.height, 0, 1);
+          seg.style.transform = `scaleY(${f})`;
+        }
+      });
+    };
+
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+
   return (
     <>
+      {/* ================= INFRASTRUCTURE ================= */}
       <Box
         sx={{
           px: { xs: "16px", sm: "5%" },
-          py: {
-            xs: "40px",
-            sm: "60px",
-            md: "80px",
-            lg: "100px",
-          },
+          py: { xs: "56px", sm: "72px", md: "96px", lg: "120px" },
           backgroundColor: "#f5f7fb",
           width: "100%",
           boxSizing: "border-box",
         }}
       >
-        <Box sx={{ maxWidth: "1440px", width: "100%", mx: "auto" }}>
-          <Typography
-            variant="overline"
-            sx={{
-              color: "#D4AF37",
-              fontWeight: 700,
-              letterSpacing: 2,
-              fontSize: { xs: "11px", sm: "12px", md: "13px" },
-              display: "block",
-              mb: 1.5,
-            }}
-          >
-            OUR SETUP
-          </Typography>
-
-          <Typography
-            component="h2"
-            sx={{
-              fontWeight: 700,
-              mb: 3,
-              color: "#071b3f",
-              fontSize: {
-                xs: "22px",
-                sm: "26px",
-                md: "30px",
-                lg: "34px",
-              },
-            }}
-          >
-            Infrastructure
-          </Typography>
-
+        <Box sx={{ maxWidth: "1440px", width: "100%", mx: "auto" }} ref={infraRef}>
           <Box
             sx={{
-              mb: { xs: 3, md: 4 },
-              width: { xs: "48px", md: "64px" },
-              height: "4px",
-              borderRadius: "2px",
-              backgroundColor: "#FFC400",
-            }}
-          />
-
-          <Typography
-            sx={{
-              lineHeight: 1.9,
-              color: "#555",
-              maxWidth: "860px",
-              fontSize: { xs: "13px", sm: "14px", md: "15px", lg: "16px" },
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", md: "1.2fr 0.8fr" },
+              gap: { xs: 6, md: 9, lg: 12 },
+              alignItems: "center",
             }}
           >
-            Our <strong>SPM machine building section</strong> is located in the Hosur Industrial
-            Area, known as the Tamil Nadu industrial manufacturing hub of India.
-            Our setup includes a 3000 sq.ft building dedicated to <strong>custom machine
-              assembly</strong> and inspection. We have a strong team of engineers along
-            with experienced in-house machine builders including designers,
-            fitters, welders, and electrical engineers.
-          </Typography>
+            <Box>
+              <Typography variant="overline" sx={{ ...overlineSx, ...fade(infraSeen, 0) }}>
+                OUR SETUP
+              </Typography>
+              <Typography component="h2" sx={{ ...h2Sx, ...fade(infraSeen, 0.1) }}>
+                Infrastructure
+              </Typography>
+              <Rule seen={infraSeen} />
+
+              <Typography
+                sx={{
+                  mt: { xs: 4, md: 5 },
+                  lineHeight: 1.9,
+                  color: "#3a4256",
+                  maxWidth: "62ch",
+                  fontSize: { xs: "15px", sm: "16px", md: "17px" },
+                  "& strong": { color: NAVY, fontWeight: 700 },
+                  ...fade(infraSeen, 0.25),
+                }}
+              >
+                Our <strong>SPM machine building section</strong> is located in the Hosur Industrial
+                Area, known as the Tamil Nadu industrial manufacturing hub of India.
+                Our setup includes a 3000 sq.ft building dedicated to{" "}
+                <strong>custom machine assembly</strong> and inspection. We have a strong team of
+                engineers along with experienced in-house machine builders including designers,
+                fitters, welders, and electrical engineers.
+              </Typography>
+            </Box>
+
+            {/* two facts, taken straight from the paragraph */}
+            <Box
+              sx={{
+                position: "relative",
+                background: `linear-gradient(160deg, ${NAVY_2} 0%, ${NAVY} 100%)`,
+                color: "#fff",
+                boxShadow: "0 30px 60px -20px rgba(7,27,63,0.45)",
+                ...fade(infraSeen, 0.2),
+              }}
+            >
+              <Box
+                sx={{
+                  position: "absolute",
+                  inset: { xs: 10, md: 14 },
+                  border: "1px solid rgba(255,196,0,0.4)",
+                  pointerEvents: "none",
+                }}
+              />
+              {[
+                { big: "3000", unit: "sq.ft", label: "Building for custom machine assembly and inspection" },
+                { big: "Hosur", unit: "", label: "Industrial Area, Tamil Nadu" },
+              ].map((f, i) => (
+                <Box
+                  key={f.big}
+                  sx={{
+                    position: "relative",
+                    px: { xs: 4, md: 5 },
+                    py: { xs: 4, md: 5 },
+                    borderTop: i ? "1px solid rgba(255,255,255,0.15)" : "none",
+                  }}
+                >
+                  <Typography
+                    component="div"
+                    sx={{
+                      fontWeight: 700,
+                      lineHeight: 1,
+                      color: YELLOW,
+                      fontSize: { xs: "44px", md: "56px" },
+                    }}
+                  >
+                    {f.big}
+                    {f.unit && (
+                      <Box component="span" sx={{ fontSize: "0.4em", ml: 1, color: "rgba(255,255,255,0.85)" }}>
+                        {f.unit}
+                      </Box>
+                    )}
+                  </Typography>
+                  <Typography sx={{ mt: 1.5, fontSize: { xs: "14px", md: "15px" }, color: "rgba(255,255,255,0.85)", lineHeight: 1.6 }}>
+                    {f.label}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          </Box>
+
+          {/* in-house team */}
+          <Box
+            sx={{
+              mt: { xs: 6, md: 8 },
+              display: "grid",
+              gridTemplateColumns: { xs: "repeat(2, 1fr)", md: "repeat(4, 1fr)" },
+              borderTop: "1px solid #dbe2ef",
+              borderLeft: "1px solid #dbe2ef",
+              backgroundColor: "#fff",
+            }}
+          >
+            {team.map((t, i) => (
+              <Box
+                key={t}
+                sx={{
+                  position: "relative",
+                  py: { xs: 3, md: 4 },
+                  px: { xs: 2.5, md: 4 },
+                  borderRight: "1px solid #dbe2ef",
+                  borderBottom: "1px solid #dbe2ef",
+                  ...fade(infraSeen, 0.35 + i * 0.08),
+                  "&::before": {
+                    content: '""',
+                    position: "absolute",
+                    top: -1,
+                    left: 0,
+                    right: 0,
+                    height: "3px",
+                    backgroundColor: YELLOW,
+                    transform: "scaleX(0)",
+                    transformOrigin: "left",
+                    transition: "transform 0.45s ease",
+                  },
+                  "@media (hover: hover)": { "&:hover::before": { transform: "scaleX(1)" } },
+                }}
+              >
+                <Typography sx={{ fontWeight: 700, color: NAVY, fontSize: { xs: "16px", md: "19px" } }}>
+                  {t}
+                </Typography>
+              </Box>
+            ))}
+          </Box>
         </Box>
       </Box>
 
+      {/* ================= PROCESS ================= */}
       <Box
         sx={{
           px: { xs: "16px", sm: "5%" },
-          py: {
-            xs: "40px",
-            sm: "60px",
-            md: "80px",
-            lg: "100px",
-          },
+          py: { xs: "56px", sm: "72px", md: "96px", lg: "120px" },
           backgroundColor: "#ffffff",
           width: "100%",
           boxSizing: "border-box",
         }}
       >
-        <Box sx={{ maxWidth: "1440px", width: "100%", mx: "auto" }}>
-          <Typography
-            variant="overline"
-            sx={{
-              color: "#D4AF37",
-              fontWeight: 700,
-              letterSpacing: 2,
-              fontSize: { xs: "11px", sm: "12px", md: "13px" },
-              display: "block",
-              mb: 1.5,
-            }}
-          >
-            HOW WE DELIVER
-          </Typography>
+        <Box
+          sx={{
+            maxWidth: "1440px",
+            width: "100%",
+            mx: "auto",
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", md: "0.7fr 1.3fr" },
+            gap: { xs: 5, md: 9, lg: 12 },
+            alignItems: "start",
+          }}
+        >
+          {/* heading stays in view on desktop while the steps scroll */}
+          <Box ref={headRef} sx={{ position: { md: "sticky" }, top: { md: "120px" } }}>
+            <Typography variant="overline" sx={{ ...overlineSx, ...fade(headSeen, 0) }}>
+              HOW WE DELIVER
+            </Typography>
+            <Typography component="h2" sx={{ ...h2Sx, ...fade(headSeen, 0.1) }}>
+              Our Process
+            </Typography>
+            <Rule seen={headSeen} />
+          </Box>
 
-          <Typography
-            component="h2"
-            sx={{
-              fontWeight: 700,
-              mb: 2,
-              color: "#071b3f",
-              fontSize: {
-                xs: "22px",
-                sm: "26px",
-                md: "30px",
-                lg: "34px",
-              },
-            }}
-          >
-            Our Process
-          </Typography>
-
-          <Box
-            sx={{
-              mb: { xs: 5, md: 7 },
-              width: { xs: "48px", md: "64px" },
-              height: "4px",
-              borderRadius: "2px",
-              backgroundColor: "#FFC400",
-            }}
-          />
-
-          {steps.map((step, index) => {
-            const isEven = index % 2 === 0;
-
-            return (
-              <Box
-                key={index}
-                sx={{
-                  display: "flex",
-                  flexDirection: {
-                    xs: "column",
-                    md: isEven ? "row" : "row-reverse",
-                  },
-                  alignItems: { xs: "flex-start", md: "center" },
-                  mb: { xs: 5, md: 8 },
-                  gap: { xs: 1, md: 4 },
-                  "& > *": {
-                    flexShrink: 0,
-                  },
-                }}
-              >
+          {/* timeline */}
+          <Box>
+            {steps.map((step, i) => {
+              const last = i === steps.length - 1;
+              return (
                 <Box
+                  key={step.number}
                   sx={{
-                    width: { md: "180px", lg: "220px" },
-                    flexShrink: 0,
-                    display: "flex",
-                    justifyContent: { xs: "flex-start", md: "center" },
-                    alignItems: "center",
+                    position: "relative",
+                    display: "grid",
+                    gridTemplateColumns: { xs: "44px 1fr", sm: "56px 1fr" },
+                    columnGap: { xs: 2.5, md: 4 },
+                    pb: last ? 0 : { xs: 5, md: 7 },
                   }}
                 >
-                  <Typography
+                  {/* connector to the next step */}
+                  {!last && (
+                    <Box
+                      sx={{
+                        position: "absolute",
+                        left: { xs: "21px", sm: "27px" },
+                        top: { xs: "44px", sm: "56px" },
+                        bottom: 0,
+                        width: "2px",
+                        backgroundColor: "#dfe5f0",
+                        overflow: "hidden",
+                      }}
+                    >
+                      <Box
+                        ref={(el) => (segRefs.current[i] = el)}
+                        sx={{
+                          width: "100%",
+                          height: "100%",
+                          backgroundColor: YELLOW,
+                          transformOrigin: "top",
+                          transform: "scaleY(0)",
+                        }}
+                      />
+                    </Box>
+                  )}
+
+                  <Box
+                    ref={(el) => (dotRefs.current[i] = el)}
+                    data-on="0"
                     sx={{
-                      fontSize: { xs: "64px", sm: "80px", md: "120px" },
-                      fontWeight: 900,
-                      color: "rgba(255,196,0,0.15)",
-                      lineHeight: 1,
+                      position: "relative",
+                      zIndex: 1,
+                      width: { xs: 44, sm: 56 },
+                      height: { xs: 44, sm: 56 },
+                      borderRadius: "50%",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontWeight: 700,
+                      fontSize: { xs: "14px", sm: "17px" },
+                      color: NAVY,
+                      backgroundColor: "#fff",
+                      border: "2px solid #dfe5f0",
+                      transition: "all 0.45s ease",
+                      '&[data-on="1"]': {
+                        backgroundColor: NAVY,
+                        borderColor: NAVY,
+                        color: YELLOW,
+                      },
                     }}
                   >
                     {step.number}
-                  </Typography>
-                </Box>
+                  </Box>
 
-                <Box
-                  sx={{
-                    flex: 1,
-                    maxWidth: { md: "calc(100% - 220px)" },
-                    px: 0,
-                    textAlign: { xs: "left", md: "left" },
-                  }}
-                >
-                  <Typography
-                    component="h3"
-                    sx={{
-                      fontWeight: 700,
-                      mb: 1.5,
-                      color: "#071b3f",
-                      fontSize: {
-                        xs: "18px",
-                        sm: "20px",
-                        md: "22px",
-                        lg: "24px",
-                      },
-                    }}
-                  >
-                    {step.title}
-                  </Typography>
-
-                  <Typography
-                    sx={{
-                      lineHeight: 1.85,
-                      color: "#555",
-                      fontSize: {
-                        xs: "13px",
-                        sm: "14px",
-                        md: "15px",
-                        lg: "16px",
-                      },
-                    }}
-                  >
-                    {step.description}
-                  </Typography>
+                  <Box sx={{ pt: { xs: 0.5, sm: 1 } }}>
+                    <Typography
+                      component="h3"
+                      sx={{
+                        mb: 1.5,
+                        color: NAVY,
+                        fontWeight: 700,
+                        lineHeight: 1.25,
+                        fontSize: { xs: "20px", sm: "23px", md: "26px" },
+                      }}
+                    >
+                      {step.title}
+                    </Typography>
+                    <Typography
+                      sx={{
+                        color: "#3a4256",
+                        lineHeight: 1.85,
+                        maxWidth: "60ch",
+                        fontSize: { xs: "15px", sm: "16px", md: "17px" },
+                      }}
+                    >
+                      {step.description}
+                    </Typography>
+                  </Box>
                 </Box>
-              </Box>
-            );
-          })}
+              );
+            })}
+          </Box>
         </Box>
       </Box>
     </>

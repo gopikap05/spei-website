@@ -29,11 +29,29 @@ const navItems = [
 
 function Navbar() {
   const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 60);
-    window.addEventListener("scroll", handleScroll);
+    let lastScrollY = window.scrollY;
+
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+
+      // Solid background after 60px
+      setScrolled(currentScrollY > 60);
+
+      // Hide on scroll down, show on scroll up
+      if (currentScrollY > lastScrollY && currentScrollY > 100) {
+        setHidden(true);   // scrolling down
+      } else {
+        setHidden(false);  // scrolling up
+      }
+
+      lastScrollY = currentScrollY;
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -52,7 +70,8 @@ function Navbar() {
         sx={{
           backgroundColor: scrolled ? "#071b3f" : "rgba(7, 27, 63, 0.95)",
           backdropFilter: scrolled ? "none" : "blur(10px)",
-          transition: "0.3s ease",
+          transition: "transform 0.35s ease, background-color 0.3s ease, padding 0.3s ease",
+          transform: hidden ? "translateY(-100%)" : "translateY(0)",
           borderBottom: "1px solid rgba(255,255,255,0.1)",
           zIndex: 1300,
           px: { xs: "16px", sm: "5%" },
@@ -140,8 +159,8 @@ function Navbar() {
 
           {/* Mobile Menu Button */}
           <IconButton
-            sx={{ 
-              display: { xs: "flex", md: "none" }, 
+            sx={{
+              display: { xs: "flex", md: "none" },
               color: "white",
               backgroundColor: "rgba(255,255,255,0.05)",
               borderRadius: "8px",
@@ -172,14 +191,12 @@ function Navbar() {
         </Toolbar>
       </AppBar>
 
-      {/* Mobile Menu - Top Drawer (Slides from top) */}
+      {/* Mobile Menu - Top Drawer */}
       <Drawer
         anchor="top"
         open={mobileOpen}
         onClose={handleMenuClose}
-        ModalProps={{
-          keepMounted: true,
-        }}
+        ModalProps={{ keepMounted: true }}
         sx={{
           "& .MuiDrawer-paper": {
             width: "100%",
@@ -250,23 +267,22 @@ function Navbar() {
             ))}
           </List>
 
-          <Divider sx={{ backgroundColor: "rgba(255,255,255,0.08)", my: 2, maxWidth: "600px", mx: "auto", width: "100%" }} />
+          <Divider
+            sx={{
+              backgroundColor: "rgba(255,255,255,0.08)",
+              my: 2,
+              maxWidth: "600px",
+              mx: "auto",
+              width: "100%",
+            }}
+          />
 
           <Box sx={{ textAlign: "center", py: 2 }}>
-            <Typography
-              sx={{
-                fontSize: "13px",
-                color: "rgba(255,255,255,0.5)",
-              }}
-            >
+            <Typography sx={{ fontSize: "13px", color: "rgba(255,255,255,0.5)" }}>
               SP Engineers India
             </Typography>
             <Typography
-              sx={{
-                fontSize: "11px",
-                color: "rgba(255,255,255,0.3)",
-                mt: 0.5,
-              }}
+              sx={{ fontSize: "11px", color: "rgba(255,255,255,0.3)", mt: 0.5 }}
             >
               Precision · Innovation · Excellence
             </Typography>

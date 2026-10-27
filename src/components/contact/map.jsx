@@ -1,37 +1,78 @@
-import { Box, Typography, Button } from "@mui/material";
+import { useEffect, useRef, useState } from "react";
+import { Box, Typography, Link } from "@mui/material";
 
-function Map() {
+const NAVY = "#071b3f";
+const YELLOW = "#FFC400";
+const GOLD_TEXT = "#7a6000";
+
+const reduced = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+function useInView(threshold = 0.15) {
+  const ref = useRef(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (reduced() || !("IntersectionObserver" in window)) {
+      setSeen(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setSeen(true);
+          io.disconnect();
+        }
+      },
+      { threshold }
+    );
+    if (ref.current) io.observe(ref.current);
+    return () => io.disconnect();
+  }, [threshold]);
+  return [ref, seen];
+}
+
+const fade = (seen, delay = 0) => ({
+  opacity: seen ? 1 : 0,
+  transform: seen ? "none" : "translateY(18px)",
+  transition: `opacity 0.9s ease ${delay}s, transform 0.9s cubic-bezier(.22,.61,.36,1) ${delay}s`,
+});
+
+function LocationMap() {
   const latitude = 12.768583;
   const longitude = 77.802028;
 
   const mapsLink = `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`;
 
+  // Optional: for the exact Google place card, open your place in Google Maps,
+  // choose Share > Embed a map, and paste only the src="..." link between the quotes.
+  const GOOGLE_EMBED_SRC = "";
+  const embedSrc =
+    GOOGLE_EMBED_SRC ||
+    `https://www.google.com/maps?q=${latitude},${longitude}(SP%20Engineers%20India)&hl=en&z=16&output=embed`;
+
+  const [ref, seen] = useInView(0.15);
+
   return (
     <Box
       sx={{
         px: { xs: "16px", sm: "5%" },
-        py: {
-          xs: "40px",
-          sm: "60px",
-          md: "80px",
-          lg: "100px",
-        },
+        py: { xs: "56px", sm: "72px", md: "88px", lg: "104px" },
         backgroundColor: "#f5f7fb",
         width: "100%",
         boxSizing: "border-box",
       }}
     >
-      <Box sx={{ maxWidth: "1440px", width: "100%", mx: "auto" }}>
-
+      <Box ref={ref} sx={{ maxWidth: "1440px", width: "100%", mx: "auto" }}>
         <Typography
           variant="overline"
           sx={{
-            color: "#D4AF37",
-            fontWeight: 700,
-            letterSpacing: 2,
-            fontSize: { xs: "11px", sm: "12px", md: "13px" },
             display: "block",
-            mb: 1.5,
+            color: GOLD_TEXT,
+            fontWeight: 700,
+            letterSpacing: 2.5,
+            fontSize: { xs: "11px", sm: "12px", md: "13px" },
+            ...fade(seen, 0),
           }}
         >
           OUR LOCATION
@@ -40,15 +81,13 @@ function Map() {
         <Typography
           component="h2"
           sx={{
-            mb: { xs: 3, md: 4 },
+            mt: 2,
+            color: NAVY,
             fontWeight: 700,
-            color: "#071b3f",
-            fontSize: {
-              xs: "22px",
-              sm: "26px",
-              md: "30px",
-              lg: "34px",
-            },
+            lineHeight: 1.18,
+            letterSpacing: "-0.01em",
+            fontSize: { xs: "28px", sm: "34px", md: "42px", lg: "48px" },
+            ...fade(seen, 0.1),
           }}
         >
           Find Us in Hosur, Tamil Nadu
@@ -56,11 +95,12 @@ function Map() {
 
         <Box
           sx={{
-            mb: { xs: 3, md: 4 },
-            width: { xs: "48px", md: "64px" },
-            height: "4px",
-            borderRadius: "2px",
-            backgroundColor: "#FFC400",
+            mt: { xs: 3, md: 3.5 },
+            mb: { xs: 4, md: 5 },
+            height: "3px",
+            backgroundColor: YELLOW,
+            width: seen ? "72px" : "0px",
+            transition: "width 1s ease 0.5s",
           }}
         />
 
@@ -69,14 +109,18 @@ function Map() {
           sx={{
             position: "relative",
             width: "100%",
-            height: { xs: "280px", sm: "360px", md: "420px", lg: "460px" },
-            borderRadius: { xs: "10px", md: "14px" },
-            border: "1px solid rgba(0,0,0,0.08)",
+            height: { xs: "320px", sm: "400px", md: "460px", lg: "520px" },
+            border: "1px solid #dfe5f0",
+            borderTop: `3px solid ${NAVY}`,
+            backgroundColor: "#e9eef7",
             overflow: "hidden",
+            boxShadow: "0 24px 48px -24px rgba(7,27,63,0.3)",
+            ...fade(seen, 0.25),
           }}
         >
           <iframe
-            src={`https://www.google.com/maps?q=${latitude},${longitude}&z=15&output=embed`}
+            title="SP Engineers India location on Google Maps"
+            src={embedSrc}
             width="100%"
             height="100%"
             style={{ border: 0, display: "block" }}
@@ -86,33 +130,52 @@ function Map() {
           />
 
           {/* Button overlay */}
-          <Button
-            variant="contained"
+          <Link
             href={mapsLink}
             target="_blank"
             rel="noopener noreferrer"
+            underline="none"
             sx={{
               position: "absolute",
-              bottom: 16,
-              right: 16,
-              backgroundColor: "#071b3f",
-              textTransform: "none",
-              fontWeight: 600,
-              borderRadius: "8px",
-              px: 2,
-              py: 1,
-              "&:hover": {
-                backgroundColor: "#0a2a5c",
-              },
+              bottom: { xs: 12, md: 20 },
+              right: { xs: 12, md: 20 },
+              display: "flex",
+              alignItems: "center",
+              gap: 0.75,
+              px: { xs: 2, md: 2.5 },
+              py: 1.3,
+              backgroundColor: YELLOW,
+              color: NAVY,
+              fontWeight: 700,
+              fontSize: { xs: "13px", md: "14px" },
+              boxShadow: "0 10px 24px -10px rgba(7,27,63,0.5)",
+              transition: "background-color 0.3s ease, color 0.3s ease",
+              "&:hover": { backgroundColor: NAVY, color: YELLOW },
+              "&:hover svg": { transform: "translateX(3px)" },
+              "&:focus-visible": { outline: `3px solid ${NAVY}`, outlineOffset: "2px" },
             }}
           >
             Open in Google Maps
-          </Button>
+            {/* <Box
+              component="svg"
+              width="10"
+              height="10"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              sx={{ transition: "transform 0.3s ease" }}
+            >
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </Box> */}
+          </Link>
         </Box>
-
       </Box>
     </Box>
   );
 }
 
-export default Map;
+export default LocationMap;

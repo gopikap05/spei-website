@@ -1,27 +1,97 @@
+import { useRef } from "react";
 import { Box, Typography } from "@mui/material";
 import RocketLaunchIcon from "@mui/icons-material/RocketLaunch";
 import TrackChangesIcon from "@mui/icons-material/TrackChanges";
+import { Reveal, RevealGroup, RevealItem } from "../common/Reveal";
+
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+/* Card with a yellow spotlight that follows the mouse (desktop only). */
+function SpotCard({ children }) {
+  const ref = useRef(null);
+
+  const onMove = (e) => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    el.style.setProperty("--my", `${e.clientY - r.top}px`);
+  };
+
+  return (
+    <Box
+      ref={ref}
+      onMouseMove={onMove}
+      sx={{
+        position: "relative",
+        height: "100%",
+        boxSizing: "border-box",
+        p: { xs: 3, sm: 4, md: 5 },
+        borderRadius: 3,
+        backgroundColor: "rgba(255,255,255,0.05)",
+        border: "1px solid rgba(255,255,255,0.1)",
+        overflow: "hidden",
+        transition: `transform 0.45s ${EASE}, border-color 0.35s, box-shadow 0.45s ${EASE}, background-color 0.35s`,
+
+        // yellow accent bar: short at rest, extends on hover
+        "&::before": {
+          content: '""',
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: "3px",
+          background: "linear-gradient(90deg, #FFC400, rgba(255,196,0,0.15))",
+          transformOrigin: "left",
+          transform: "scaleX(0.28)",
+          transition: `transform 0.6s ${EASE}`,
+        },
+
+        // spotlight that follows the cursor
+        "&::after": {
+          content: '""',
+          position: "absolute",
+          inset: 0,
+          background:
+            "radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), rgba(255,196,0,0.14), transparent 60%)",
+          opacity: 0,
+          transition: "opacity 0.4s",
+          pointerEvents: "none",
+        },
+
+        "@media (hover: hover)": {
+          "&:hover": {
+            transform: "translateY(-6px)",
+            backgroundColor: "rgba(255,255,255,0.07)",
+            borderColor: "rgba(255,196,0,0.4)",
+            boxShadow: "0 26px 50px rgba(0,0,0,0.3)",
+          },
+          "&:hover::before": { transform: "scaleX(1)" },
+          "&:hover::after": { opacity: 1 },
+          "&:hover .icon-box": {
+            backgroundColor: "#FFC400",
+            color: "#071b3f",
+            transform: "rotate(-8deg) scale(1.08)",
+            boxShadow: "0 10px 26px rgba(255,196,0,0.35)",
+          },
+        },
+      }}
+    >
+      <Box sx={{ position: "relative", zIndex: 1 }}>{children}</Box>
+    </Box>
+  );
+}
 
 function MissionVision() {
   const cards = [
     {
-      number: "01",
-      icon: (
-        <RocketLaunchIcon
-          sx={{ fontSize: { xs: "26px", md: "30px" }, color: "#FFC400" }}
-        />
-      ),
+      icon: <RocketLaunchIcon sx={{ fontSize: { xs: "26px", md: "30px" }, color: "inherit" }} />,
       title: "Our Vision",
       content: "text",
       text: "To become a leading and most trusted world-class Special Purpose Machine manufacturer in India, delivering innovative industrial automation solutions that enhance productivity, efficiency, and technological advancement across manufacturing sectors.",
     },
     {
-      number: "02",
-      icon: (
-        <TrackChangesIcon
-          sx={{ fontSize: { xs: "26px", md: "30px" }, color: "#FFC400" }}
-        />
-      ),
+      icon: <TrackChangesIcon sx={{ fontSize: { xs: "26px", md: "30px" }, color: "inherit" }} />,
       title: "Our Mission",
       content: "list",
       items: [
@@ -34,9 +104,10 @@ function MissionVision() {
 
   return (
     <Box
+      component="section"
       sx={{
         px: { xs: "16px", sm: "5%" },
-        py: { xs: "40px", sm: "60px", md: "80px", lg: "100px" },
+        py: { xs: "56px", sm: "72px", md: "96px", lg: "112px" },
         width: "100%",
         background: "linear-gradient(135deg, #071b3f 0%, #0b2a66 100%)",
         color: "white",
@@ -51,51 +122,70 @@ function MissionVision() {
           position: "absolute",
           inset: 0,
           backgroundImage:
-            "linear-gradient(rgba(255,196,0,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,196,0,0.03) 1px, transparent 1px)",
+            "linear-gradient(rgba(255,196,0,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,196,0,0.035) 1px, transparent 1px)",
           backgroundSize: "50px 50px",
           pointerEvents: "none",
         }}
       />
 
+      {/* Slow drifting yellow glow */}
       <Box
         sx={{
-          maxWidth: "1440px",
-          width: "100%",
-          mx: "auto",
-          position: "relative",
-          zIndex: 1,
+          position: "absolute",
+          width: { xs: 300, md: 560 },
+          height: { xs: 300, md: 560 },
+          borderRadius: "50%",
+          right: { xs: "-120px", md: "-120px" },
+          top: "-120px",
+          background: "radial-gradient(circle, rgba(255,196,0,0.16), rgba(255,196,0,0) 65%)",
+          animation: "driftGlow 14s ease-in-out infinite",
+          pointerEvents: "none",
+          "@keyframes driftGlow": {
+            "0%, 100%": { transform: "translate(0, 0)" },
+            "50%": { transform: "translate(-40px, 50px)" },
+          },
+          "@media (prefers-reduced-motion: reduce)": { animation: "none" },
         }}
-      >
+      />
+
+      <Box sx={{ maxWidth: "1440px", width: "100%", mx: "auto", position: "relative", zIndex: 1 }}>
         {/* Header */}
-        <Box sx={{ textAlign: "center", mb: { xs: 4, sm: 6, md: 8 } }}>
-          <Typography
-            variant="overline"
-            sx={{
-              color: "#FFC400",
-              fontWeight: 700,
-              letterSpacing: 2,
-              fontSize: { xs: "11px", sm: "12px", md: "13px" },
-            }}
-          >
-            OUR FOUNDATION
-          </Typography>
+        <Box sx={{ textAlign: "center", mb: { xs: 5, sm: 6, md: 8 } }}>
+          <Reveal>
+            <Typography
+              variant="overline"
+              sx={{
+                color: "#FFC400",
+                fontWeight: 700,
+                letterSpacing: 2,
+                fontSize: { xs: "11px", sm: "12px", md: "13px" },
+              }}
+            >
+              OUR FOUNDATION
+            </Typography>
+          </Reveal>
 
-          <Typography
-            component="h2"
-            sx={{
-              fontWeight: 700,
-              mt: 1.5,
-              fontSize: { xs: "22px", sm: "26px", md: "30px", lg: "34px" },
-            }}
-          >
-            Vision & Mission
-          </Typography>
+          <Reveal delay={0.08}>
+            <Typography
+              component="h2"
+              sx={{
+                fontWeight: 800,
+                mt: 1.5,
+                letterSpacing: "-0.015em",
+                lineHeight: 1.15,
+                fontSize: { xs: "28px", sm: "34px", md: "42px", lg: "48px" },
+              }}
+            >
+              Vision & Mission
+            </Typography>
+          </Reveal>
 
+          {/* Accent line */}
           <Box
             sx={{
               mx: "auto",
               mt: 2,
-              mb: 2,
+              mb: 2.5,
               width: { xs: "48px", md: "64px" },
               height: "3px",
               borderRadius: "2px",
@@ -103,163 +193,136 @@ function MissionVision() {
             }}
           />
 
-          <Typography
-            sx={{
-              color: "rgba(255,255,255,0.6)",
-              fontSize: { xs: "13px", sm: "14px", md: "15px" },
-              maxWidth: "400px",
-              mx: "auto",
-              lineHeight: 1.7,
-            }}
-          >
-            The principles and purpose that drive everything we build at SP
-            Engineers India.
-          </Typography>
+          <Reveal delay={0.16}>
+            <Typography
+              sx={{
+                color: "rgba(255,255,255,0.72)",
+                fontSize: { xs: "14px", sm: "15px", md: "16px" },
+                maxWidth: "460px",
+                mx: "auto",
+                lineHeight: 1.75,
+              }}
+            >
+              The principles and purpose that drive everything we build at SP
+              Engineers India.
+            </Typography>
+          </Reveal>
         </Box>
 
         {/* Cards */}
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
-            gap: { xs: 3, md: 4 },
-          }}
-        >
-          {cards.map((card, index) => (
-            <Box
-              key={index}
-              sx={{
-                position: "relative",
-                p: { xs: 3, sm: 4, md: 5 },
-                borderRadius: 3,
-                backgroundColor: "rgba(255,255,255,0.05)",
-                border: "1px solid rgba(255,255,255,0.1)",
-                overflow: "hidden",
-                transition: "all 0.35s ease",
-                // "&:hover": {
-                //   backgroundColor: "rgba(255,255,255,0.09)",
-                //   borderColor: "rgba(255,196,0,0.35)",
-                //   transform: "translateY(-4px)",
-                //   boxShadow: "0 20px 40px rgba(0,0,0,0.25)",
-                // },
-                // top gold accent bar
-                "&::before": {
-                  content: '""',
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: "3px",
-                  background:
-                    "linear-gradient(90deg, #FFC400, rgba(255,196,0,0.15))",
-                  borderRadius: "3px 3px 0 0",
-                },
-              }}
-            >
-              {/* Ghost number */}
-              {/* <Typography
-                sx={{
-                  position: "absolute",
-                  top: "16px",
-                  right: "24px",
-                  fontSize: { xs: "56px", md: "72px" },
-                  fontWeight: 700,
-                  lineHeight: 1,
-                  color: "rgba(255,196,0,0.06)",
-                  userSelect: "none",
-                  letterSpacing: "-2px",
-                }}
-              >
-                {card.number}
-              </Typography> */}
+        <RevealGroup stagger={0.18}>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+              gap: { xs: 3, md: 4 },
+              alignItems: "stretch",
+            }}
+          >
+            {cards.map((card) => (
+              <RevealItem key={card.title} style={{ height: "100%" }}>
+                <SpotCard>
+                  {/* Icon */}
+                  <Box
+                    className="icon-box"
+                    sx={{
+                      width: { xs: 52, md: 60 },
+                      height: { xs: 52, md: 60 },
+                      borderRadius: "14px",
+                      color: "#FFC400",
+                      backgroundColor: "rgba(255,196,0,0.1)",
+                      border: "1px solid rgba(255,196,0,0.3)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      mb: { xs: 2.5, md: 3 },
+                      transition: `all 0.45s ${EASE}`,
+                    }}
+                  >
+                    {card.icon}
+                  </Box>
 
-              {/* Icon */}
-              <Box
-                sx={{
-                  width: { xs: 48, md: 56 },
-                  height: { xs: 48, md: 56 },
-                  borderRadius: "14px",
-                  backgroundColor: "rgba(255,196,0,0.1)",
-                  border: "1px solid rgba(255,196,0,0.25)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  mb: { xs: 2.5, md: 3 },
-                }}
-              >
-                {card.icon}
-              </Box>
+                  {/* Title */}
+                  <Typography
+                    component="h3"
+                    sx={{
+                      fontWeight: 800,
+                      mb: 1.2,
+                      color: "#FFC400",
+                      letterSpacing: "-0.01em",
+                      fontSize: { xs: "20px", sm: "22px", md: "26px" },
+                    }}
+                  >
+                    {card.title}
+                  </Typography>
 
-              {/* Title */}
-              <Typography
-                component="h3"
-                sx={{
-                  fontWeight: 700,
-                  mb: 1,
-                  color: "#FFC400",
-                  fontSize: { xs: "17px", sm: "19px", md: "21px" },
-                }}
-              >
-                {card.title}
-              </Typography>
+                  <Box
+                    sx={{
+                      width: "36px",
+                      height: "2px",
+                      backgroundColor: "rgba(255,196,0,0.5)",
+                      borderRadius: "2px",
+                      mb: 2.5,
+                    }}
+                  />
 
-              {/* Short gold divider */}
-              <Box
-                sx={{
-                  width: "32px",
-                  height: "2px",
-                  backgroundColor: "rgba(255,196,0,0.4)",
-                  borderRadius: "2px",
-                  mb: 2.5,
-                }}
-              />
-
-              {/* Content */}
-              {card.content === "list" ? (
-                <Box sx={{ opacity: 0.9 }}>
-                  {card.items.map((text, i) => (
+                  {/* Content */}
+                  {card.content === "list" ? (
+                    <RevealGroup stagger={0.14} amount={0.3}>
+                      <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
+                        {card.items.map((text, i) => (
+                          <RevealItem key={i}>
+                            <Box
+                              component="li"
+                              sx={{
+                                mb: i < card.items.length - 1 ? 2.2 : 0,
+                                fontSize: { xs: "14px", sm: "15px", md: "16px" },
+                                lineHeight: 1.8,
+                                color: "rgba(255,255,255,0.9)",
+                                display: "flex",
+                                gap: 1.8,
+                                alignItems: "flex-start",
+                                transition: `transform 0.35s ${EASE}`,
+                                "&:hover": { transform: "translateX(6px)" },
+                                "&:hover .bullet": { transform: "rotate(225deg) scale(1.3)" },
+                              }}
+                            >
+                              <Box
+                                component="span"
+                                className="bullet"
+                                sx={{
+                                  flexShrink: 0,
+                                  mt: "9px",
+                                  width: "7px",
+                                  height: "7px",
+                                  backgroundColor: "#FFC400",
+                                  transform: "rotate(45deg)",
+                                  display: "inline-block",
+                                  transition: `transform 0.45s ${EASE}`,
+                                }}
+                              />
+                              {text}
+                            </Box>
+                          </RevealItem>
+                        ))}
+                      </Box>
+                    </RevealGroup>
+                  ) : (
                     <Typography
-                      key={i}
                       sx={{
-                        mb: i < card.items.length - 1 ? 2 : 0,
-                        fontSize: { xs: "13px", sm: "14px", md: "15px" },
-                        lineHeight: 1.8,
-                        display: "flex",
-                        gap: 1.5,
-                        alignItems: "flex-start",
+                        lineHeight: 1.9,
+                        color: "rgba(255,255,255,0.9)",
+                        fontSize: { xs: "14px", sm: "15px", md: "17px" },
                       }}
                     >
-                      {/* Diamond bullet */}
-                      <Box
-                        component="span"
-                        sx={{
-                          flexShrink: 0,
-                          mt: "7px",
-                          width: "6px",
-                          height: "6px",
-                          backgroundColor: "#FFC400",
-                          transform: "rotate(45deg)",
-                          display: "inline-block",
-                        }}
-                      />
-                      {text}
+                      {card.text}
                     </Typography>
-                  ))}
-                </Box>
-              ) : (
-                <Typography
-                  sx={{
-                    lineHeight: 1.85,
-                    opacity: 0.9,
-                    fontSize: { xs: "13px", sm: "14px", md: "15px" },
-                  }}
-                >
-                  {card.text}
-                </Typography>
-              )}
-            </Box>
-          ))}
-        </Box>
+                  )}
+                </SpotCard>
+              </RevealItem>
+            ))}
+          </Box>
+        </RevealGroup>
       </Box>
     </Box>
   );

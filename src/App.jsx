@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { Box } from "@mui/material";
 import Lenis from "@studio-freight/lenis";
@@ -20,7 +20,6 @@ import ProductSingle from "./pages/productSingle";
 import Careers from "./pages/careers";
 import CareerSingle from "./pages/careerSingle";
 
-// Policy pages imports
 import CookiePolicy from "./components/policies/CookiePolicy";
 import PrivacyPolicy from "./components/policies/PrivacyPolicy";
 import TermsAndConditions from "./components/policies/TermsAndConditions";
@@ -28,6 +27,8 @@ import TermsAndConditions from "./components/policies/TermsAndConditions";
 function App() {
   const location = useLocation();
   const isProd = import.meta.env.PROD;
+
+  const [hideHeader, setHideHeader] = useState(false);
 
   useEffect(() => {
     if (!isProd) return;
@@ -47,6 +48,7 @@ function App() {
     }
   }, [location, isProd]);
 
+  // Lenis setup
   useEffect(() => {
     const lenis = new Lenis({
       duration: 1.2,
@@ -62,6 +64,26 @@ function App() {
 
     window.lenis = lenis;
 
+    let lastScroll = 0;
+
+    const onScroll = ({ scroll }) => {
+      const current = scroll;
+
+      if (current > lastScroll && current > 100) {
+        setHideHeader(true);
+      } else if (current < lastScroll) {
+        setHideHeader(false);
+      }
+
+      if (current < 50) {
+        setHideHeader(false);
+      }
+
+      lastScroll = current;
+    };
+
+    lenis.on("scroll", onScroll);
+
     function raf(time) {
       lenis.raf(time);
       requestAnimationFrame(raf);
@@ -70,21 +92,32 @@ function App() {
     requestAnimationFrame(raf);
 
     return () => {
+      lenis.off("scroll", onScroll);
       lenis.destroy();
     };
   }, []);
+
+  // ✅ Reset scroll on route change (Lenis-aware)
+  useEffect(() => {
+    if (window.lenis) {
+      window.lenis.scrollTo(0, { immediate: true });
+    }
+    window.scrollTo(0, 0);
+
+    // Also make sure the header reappears when landing on new page
+    setHideHeader(false);
+  }, [location.pathname]);
 
   return (
     <>
       <PageLoader />
       <ScrollToTop />
-      <Navbar />
+      <Navbar hidden={hideHeader} />
 
-      <Box sx={{ pt: { xs: "80px", md: "90px" } }}>
-        <Breadcrumbs />
+      <Box sx={{ pt: { xs: "110px", sm: "120px", md: "140px" } }}>
+        <Breadcrumbs hidden={hideHeader} />
 
         <Routes>
-          {/* Main Pages */}
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
           <Route path="/products" element={<Products />} />
@@ -92,8 +125,6 @@ function App() {
           <Route path="/products/:id" element={<ProductSingle />} />
           <Route path="/careers" element={<Careers />} />
           <Route path="/careers/:id" element={<CareerSingle />} />
-          
-          {/* Policy Pages */}
           <Route path="/cookie-policy" element={<CookiePolicy />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms-and-conditions" element={<TermsAndConditions />} />

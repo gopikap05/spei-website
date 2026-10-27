@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import {
   Breadcrumbs as MUIBreadcrumbs,
   Typography,
@@ -7,6 +8,26 @@ import { Link as RouterLink, useLocation } from "react-router-dom";
 
 function Breadcrumbs() {
   const location = useLocation();
+  const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    let lastScrollY = window.scrollY;
+
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+
+      if (currentScrollY > lastScrollY && currentScrollY > 100) {
+        setHidden(true);
+      } else {
+        setHidden(false);
+      }
+
+      lastScrollY = currentScrollY;
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   const allSegments = location.pathname.split("/").filter((x) => x);
   const pathnames = allSegments.filter((x) => isNaN(x));
@@ -31,6 +52,10 @@ function Breadcrumbs() {
         borderBottom: "1px solid rgba(0,0,0,0.08)",
         py: { xs: 1.5, sm: 2, md: 2 },
         zIndex: 1200,
+        transition: "transform 0.35s ease",
+        transform: hidden
+          ? { xs: "translateY(-135px)", sm: "translateY(-140px)", md: "translateY(-150px)" }
+          : "translateY(0)",
       }}
     >
       <Box sx={{ maxWidth: "1440px", mx: "auto", px: { xs: "16px", sm: "5%" } }}>
@@ -44,7 +69,7 @@ function Breadcrumbs() {
                 display: "flex",
                 alignItems: "center",
                 color: "#071b3f",
-                opacity: 0.8
+                opacity: 0.8,
               }}
               aria-hidden="true"
             >
@@ -68,7 +93,7 @@ function Breadcrumbs() {
               ...textStyle,
               textDecoration: "none",
               transition: "0.2s",
-              "&:hover": { letterSpacing: "2px", },
+              "&:hover": { letterSpacing: "2px" },
             }}
           >
             Home

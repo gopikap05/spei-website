@@ -8,317 +8,216 @@ import {
   InputAdornment,
   CircularProgress,
 } from "@mui/material";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import emailjs from "@emailjs/browser";
+
+const NAVY = "#071b3f";
+const NAVY_2 = "#0b2a66";
+const YELLOW = "#FFC400";
+const GOLD_TEXT = "#7a6000";
+
+/* ---------- small helpers (fade-in once, respects reduced motion) ---------- */
+
+const reduced = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+function useInView(threshold = 0.15) {
+  const ref = useRef(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (reduced() || !("IntersectionObserver" in window)) {
+      setSeen(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setSeen(true);
+          io.disconnect();
+        }
+      },
+      { threshold }
+    );
+    if (ref.current) io.observe(ref.current);
+    return () => io.disconnect();
+  }, [threshold]);
+  return [ref, seen];
+}
+
+const fade = (seen, delay = 0) => ({
+  opacity: seen ? 1 : 0,
+  transform: seen ? "none" : "translateY(18px)",
+  transition: `opacity 0.9s ease ${delay}s, transform 0.9s cubic-bezier(.22,.61,.36,1) ${delay}s`,
+});
+
+/* ---------- input look ---------- */
 
 const inputStyle = {
   "& .MuiOutlinedInput-root": {
-    borderRadius: "10px",
-    background: "#fafafa",
-    transition: "all 0.25s ease",
-    "& fieldset": {
-      borderColor: "rgba(0,0,0,0.12)",
-    },
-    "&:hover fieldset": {
-      borderColor: "#071b3f",
-    },
-    "&.Mui-focused fieldset": {
-      borderColor: "#071b3f",
-      borderWidth: "1.5px",
-    },
+    borderRadius: "4px",
+    background: "#fff",
+    transition: "box-shadow 0.25s ease",
+    "& fieldset": { borderColor: "#cfd8e8" },
+    "&:hover fieldset": { borderColor: NAVY },
+    "&.Mui-focused fieldset": { borderColor: NAVY, borderWidth: "1.5px" },
+    "&.Mui-focused": { boxShadow: "0 0 0 4px rgba(255,196,0,0.35)" },
   },
-  "& .MuiInputLabel-root.Mui-focused": {
-    color: "#071b3f",
-  },
+  "& .MuiInputLabel-root.Mui-focused": { color: NAVY },
 };
+
+/* ---------- validation (unchanged rules) ---------- */
+
+const validators = {
+  name: (v) => {
+    if (!v.trim()) return "Name is required";
+    if (!/^[A-Za-z\s]+$/.test(v)) return "Name should only contain letters and spaces";
+    if (v.trim().length < 2) return "Name must be at least 2 characters";
+    return "";
+  },
+  email: (v) => {
+    if (!v.trim()) return "Email is required";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return "Please enter a valid email address";
+    return "";
+  },
+  phone: (v) => {
+    if (!v.trim()) return "Phone number is required";
+    if (!/^\d{10}$/.test(v)) return "Phone number must be exactly 10 digits";
+    return "";
+  },
+  company: (v) =>
+    v && v.trim().length < 2 ? "Company name must be at least 2 characters if provided" : "",
+  location: (v) =>
+    v && v.trim().length < 2 ? "Location must be at least 2 characters if provided" : "",
+  purpose: () => "",
+  message: (v) => (!v.trim() ? "Message is required" : ""),
+};
+
+const filters = {
+  name: (v) => v.replace(/[^A-Za-z\s]/g, ""),
+  phone: (v) => v.replace(/\D/g, "").slice(0, 10),
+  company: (v) => v.replace(/[^A-Za-z0-9\s&.,-]/g, ""),
+  location: (v) => v.replace(/[^A-Za-z0-9\s,.-]/g, ""),
+  email: (v) => v.toLowerCase(),
+};
+
+const FIELDS = ["name", "email", "phone", "company", "location", "purpose", "message"];
+const blank = () => Object.fromEntries(FIELDS.map((f) => [f, ""]));
+const allTouched = (val) => Object.fromEntries(FIELDS.map((f) => [f, val]));
 
 function ContactForm() {
   const formRef = useRef();
+  const [headRef, headSeen] = useInView(0.3);
+  const [formBoxRef, formSeen] = useInView(0.1);
 
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    company: "",
-    location: "",
-    purpose: "",
-    message: "",
-  });
-
-  const [errors, setErrors] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    company: "",
-    location: "",
-    purpose: "",
-    message: "",
-  });
-
-  const [touched, setTouched] = useState({
-    name: false,
-    email: false,
-    phone: false,
-    company: false,
-    location: false,
-    purpose: false,
-    message: false,
-  });
-
-  const [snackbar, setSnackbar] = useState({
-    open: false,
-    message: "",
-    severity: "success",
-  });
-
+  const [formData, setFormData] = useState(blank());
+  const [errors, setErrors] = useState(blank());
+  const [touched, setTouched] = useState(allTouched(false));
+  const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" });
   const [loading, setLoading] = useState(false);
 
   const EMAILJS_SERVICE_ID = "service_8e1pz9j";
   const EMAILJS_TEMPLATE_ID = "template_llk2292";
   const EMAILJS_PUBLIC_KEY = "jMCUD7zLd8Wt2y3wX";
 
-  const validateName = (name) => {
-    const nameRegex = /^[A-Za-z\s]+$/;
-    if (!name.trim()) return "Name is required";
-    if (!nameRegex.test(name)) return "Name should only contain letters and spaces";
-    if (name.trim().length < 2) return "Name must be at least 2 characters";
-    return "";
-  };
-
-  const validateEmail = (email) => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!email.trim()) return "Email is required";
-    if (!emailRegex.test(email)) return "Please enter a valid email address";
-    return "";
-  };
-
-  const validatePhone = (phone) => {
-    const phoneRegex = /^\d{10}$/;
-    if (!phone.trim()) return "Phone number is required";
-    if (!phoneRegex.test(phone)) return "Phone number must be exactly 10 digits";
-    return "";
-  };
-
-  const validateCompany = (company) => {
-    if (company && company.trim().length < 2) return "Company name must be at least 2 characters if provided";
-    return "";
-  };
-
-  const validateLocation = (location) => {
-    if (location && location.trim().length < 2) return "Location must be at least 2 characters if provided";
-    return "";
-  };
-
-  const validatePurpose = (purpose) => {
-    return "";
-  };
-
-  const validateMessage = (message) => {
-    if (!message.trim()) return "Message is required";
-    return "";
-  };
-
   const handleChange = (e) => {
     const { name, value } = e.target;
-
-    let filteredValue = value;
-
-    if (name === "name") {
-      filteredValue = value.replace(/[^A-Za-z\s]/g, "");
-    } else if (name === "phone") {
-      filteredValue = value.replace(/\D/g, "").slice(0, 10);
-    } else if (name === "company") {
-      filteredValue = value.replace(/[^A-Za-z0-9\s&.,-]/g, "");
-    } else if (name === "location") {
-      filteredValue = value.replace(/[^A-Za-z0-9\s,.-]/g, "");
-    } else if (name === "email") {
-      filteredValue = value.toLowerCase();
-    }
-
-    setFormData({ ...formData, [name]: filteredValue });
-
-    let error = "";
-    switch (name) {
-      case "name":
-        error = validateName(filteredValue);
-        break;
-      case "email":
-        error = validateEmail(filteredValue);
-        break;
-      case "phone":
-        error = validatePhone(filteredValue);
-        break;
-      case "company":
-        error = validateCompany(filteredValue);
-        break;
-      case "location":
-        error = validateLocation(filteredValue);
-        break;
-      case "purpose":
-        error = validatePurpose(filteredValue);
-        break;
-      case "message":
-        error = validateMessage(filteredValue);
-        break;
-      default:
-        break;
-    }
-
-    setErrors({ ...errors, [name]: error });
+    const filtered = filters[name] ? filters[name](value) : value;
+    setFormData((d) => ({ ...d, [name]: filtered }));
+    setErrors((er) => ({ ...er, [name]: validators[name](filtered) }));
   };
 
   const handleBlur = (e) => {
     const { name } = e.target;
-    setTouched({ ...touched, [name]: true });
-
-    let error = "";
-    switch (name) {
-      case "name":
-        error = validateName(formData[name]);
-        break;
-      case "email":
-        error = validateEmail(formData[name]);
-        break;
-      case "phone":
-        error = validatePhone(formData[name]);
-        break;
-      case "company":
-        error = validateCompany(formData[name]);
-        break;
-      case "location":
-        error = validateLocation(formData[name]);
-        break;
-      case "purpose":
-        error = validatePurpose(formData[name]);
-        break;
-      case "message":
-        error = validateMessage(formData[name]);
-        break;
-      default:
-        break;
-    }
-
-    setErrors({ ...errors, [name]: error });
+    setTouched((t) => ({ ...t, [name]: true }));
+    setErrors((er) => ({ ...er, [name]: validators[name](formData[name]) }));
   };
 
   const validateForm = () => {
-    const newErrors = {
-      name: validateName(formData.name),
-      email: validateEmail(formData.email),
-      phone: validatePhone(formData.phone),
-      company: validateCompany(formData.company),
-      location: validateLocation(formData.location),
-      purpose: validatePurpose(formData.purpose),
-      message: validateMessage(formData.message),
-    };
-
+    const newErrors = Object.fromEntries(FIELDS.map((f) => [f, validators[f](formData[f])]));
     setErrors(newErrors);
-    setTouched({
-      name: true,
-      email: true,
-      phone: true,
-      company: true,
-      location: true,
-      purpose: true,
-      message: true,
-    });
-
-    return !Object.values(newErrors).some(error => error !== "");
+    setTouched(allTouched(true));
+    return !Object.values(newErrors).some((er) => er !== "");
   };
 
   const sendEmail = async (e) => {
     e.preventDefault();
 
-    if (validateForm()) {
-      setLoading(true);
-
-      try {
-        emailjs.init(EMAILJS_PUBLIC_KEY);
-
-        const templateParams = {
-          to_email: formData.email,
-          to_name: formData.name,
-          from_name: formData.name,
-          from_company: formData.company || 'Not provided',
-          from_location: formData.location || 'Not provided',
-          from_purpose: formData.purpose || 'Not provided',
-          from_email: formData.email,
-          from_phone: `+91${formData.phone}`,
-          message: formData.message,
-          company_name: 'SP Engineers India',
-          contact_phone: '+91 9500990032',
-          contact_email: 'spengineersindia2001@gmail.com',
-          contact_location: 'Hosur, Tamil Nadu, India',
-        };
-
-        const result = await emailjs.send(
-          EMAILJS_SERVICE_ID,
-          EMAILJS_TEMPLATE_ID,
-          templateParams
-        );
-
-        setSnackbar({
-          open: true,
-          message: "Message sent successfully! Check your email for confirmation.",
-          severity: "success",
-        });
-
-        setFormData({
-          name: "",
-          email: "",
-          phone: "",
-          company: "",
-          location: "",
-          purpose: "",
-          message: "",
-        });
-
-        setTouched({
-          name: false,
-          email: false,
-          phone: false,
-          company: false,
-          location: false,
-          purpose: false,
-          message: false,
-        });
-
-      } catch (error) {
-        console.error("EmailJS Error:", error);
-
-        let errorMessage = "Failed to send message. Please try again.";
-
-        setSnackbar({
-          open: true,
-          message: errorMessage,
-          severity: "error",
-        });
-      } finally {
-        setLoading(false);
-      }
-    } else {
+    if (!validateForm()) {
       setSnackbar({
         open: true,
         message: "Please fix the errors in the form before submitting.",
         severity: "error",
       });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      emailjs.init(EMAILJS_PUBLIC_KEY);
+
+      const templateParams = {
+        to_email: formData.email,
+        to_name: formData.name,
+        from_name: formData.name,
+        from_company: formData.company || "Not provided",
+        from_location: formData.location || "Not provided",
+        from_purpose: formData.purpose || "Not provided",
+        from_email: formData.email,
+        from_phone: `+91${formData.phone}`,
+        message: formData.message,
+        company_name: "SP Engineers India",
+        contact_phone: "+91 9500990032",
+        contact_email: "spengineersindia2001@gmail.com",
+        contact_location: "Hosur, Tamil Nadu, India",
+      };
+
+      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams);
+
+      setSnackbar({
+        open: true,
+        message: "Message sent successfully! Check your email for confirmation.",
+        severity: "success",
+      });
+      setFormData(blank());
+      setErrors(blank());
+      setTouched(allTouched(false));
+    } catch (error) {
+      console.error("EmailJS Error:", error);
+      setSnackbar({
+        open: true,
+        message: "Failed to send message. Please try again.",
+        severity: "error",
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleSnackbarClose = () => {
-    setSnackbar({ ...snackbar, open: false });
-  };
+  const handleSnackbarClose = () => setSnackbar((s) => ({ ...s, open: false }));
+
+  /* shared props for each field */
+  const field = (name, label, extra = {}) => ({
+    fullWidth: true,
+    id: name,
+    name,
+    label,
+    value: formData[name],
+    onChange: handleChange,
+    onBlur: handleBlur,
+    error: touched[name] && errors[name] !== "",
+    helperText: touched[name] && errors[name],
+    sx: inputStyle,
+    ...extra,
+  });
+
+  const row = { display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, mb: 2.5 };
 
   return (
     <Box
       sx={{
         px: { xs: "16px", sm: "5%" },
-        py: {
-          xs: "40px",
-          sm: "60px",
-          md: "80px",
-          lg: "100px",
-        },
+        py: { xs: "56px", sm: "72px", md: "96px", lg: "120px" },
         backgroundColor: "#ffffff",
         width: "100%",
         boxSizing: "border-box",
@@ -329,18 +228,23 @@ function ContactForm() {
           maxWidth: "1440px",
           width: "100%",
           mx: "auto",
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", md: "0.7fr 1.3fr" },
+          gap: { xs: 5, md: 9, lg: 12 },
+          alignItems: "start",
         }}
       >
-        <Box sx={{ width: "100%" }}>
+        {/* heading stays in view on desktop while the form is filled */}
+        <Box ref={headRef} sx={{ position: { md: "sticky" }, top: { md: "120px" } }}>
           <Typography
             variant="overline"
             sx={{
-              color: "#D4AF37",
-              fontWeight: 700,
-              letterSpacing: 2,
-              fontSize: { xs: "11px", sm: "12px", md: "13px" },
               display: "block",
-              mb: 1.5,
+              color: GOLD_TEXT,
+              fontWeight: 700,
+              letterSpacing: 2.5,
+              fontSize: { xs: "11px", sm: "12px", md: "13px" },
+              ...fade(headSeen, 0),
             }}
           >
             SEND A MESSAGE
@@ -349,15 +253,13 @@ function ContactForm() {
           <Typography
             component="h2"
             sx={{
-              mb: 1.5,
+              mt: 2,
+              color: NAVY,
               fontWeight: 700,
-              color: "#071b3f",
-              fontSize: {
-                xs: "22px",
-                sm: "26px",
-                md: "30px",
-                lg: "34px",
-              },
+              lineHeight: 1.18,
+              letterSpacing: "-0.01em",
+              fontSize: { xs: "30px", sm: "38px", md: "46px", lg: "54px" },
+              ...fade(headSeen, 0.1),
             }}
           >
             Get In Touch
@@ -365,181 +267,146 @@ function ContactForm() {
 
           <Box
             sx={{
-              mb: 3,
-              width: { xs: "48px", md: "64px" },
-              height: "4px",
-              borderRadius: "2px",
-              backgroundColor: "#FFC400",
+              mt: { xs: 3, md: 4 },
+              mb: { xs: 3, md: 4 },
+              height: "3px",
+              backgroundColor: YELLOW,
+              width: headSeen ? "72px" : "0px",
+              transition: "width 1s ease 0.5s",
             }}
           />
 
           <Typography
             sx={{
-              mb: 4,
-              fontSize: { xs: "13px", sm: "14px", md: "15px" },
-              color: "#666",
-              lineHeight: 1.7,
+              color: "#3a4256",
+              maxWidth: "44ch",
+              lineHeight: 1.9,
+              fontSize: { xs: "15px", sm: "16px", md: "17px" },
+              "& strong": { color: NAVY, fontWeight: 700 },
+              ...fade(headSeen, 0.25),
             }}
           >
-            Have questions about our <strong>SPM machines</strong> or <strong>industrial automation</strong> solutions?
-            Fill out the form below and we'll get back to you shortly.
+            Have questions about our <strong>SPM machines</strong> or{" "}
+            <strong>industrial automation</strong> solutions? Fill out the form below and
+            we'll get back to you shortly.
           </Typography>
+        </Box>
 
+        {/* form */}
+        <Box
+          ref={formBoxRef}
+          sx={{
+            position: "relative",
+            p: { xs: 2.5, sm: 4, md: 5 },
+            backgroundColor: "#f5f7fb",
+            border: "1px solid #dfe5f0",
+            "&::before": {
+              content: '""',
+              position: "absolute",
+              top: -1,
+              left: -1,
+              height: "3px",
+              backgroundColor: YELLOW,
+              width: formSeen ? "96px" : "0px",
+              transition: "width 1s ease 0.4s",
+            },
+            ...fade(formSeen, 0.1),
+          }}
+        >
           <Box component="form" ref={formRef} onSubmit={sendEmail} noValidate>
-            {/* Row 1: Name, Email, Phone */}
-            <Box
-              sx={{
-                display: "flex",
-                gap: 2,
-                mb: 2,
-                flexDirection: { xs: "column", sm: "row" },
-              }}
-            >
+            <Box sx={row}>
+              <TextField {...field("name", "Full Name", { autoComplete: "name", required: true })} />
               <TextField
-                fullWidth
-                id="name"
-                label="Full Name"
-                name="name"
-                autoComplete="name"
-                value={formData.name}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                required
-                error={touched.name && errors.name !== ""}
-                helperText={touched.name && errors.name}
-                sx={inputStyle}
-              />
-              <TextField
-                fullWidth
-                id="email"
-                label="Email ID"
-                name="email"
-                type="email"
-                autoComplete="email"
-                value={formData.email}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                required
-                error={touched.email && errors.email !== ""}
-                helperText={touched.email && errors.email}
-                sx={inputStyle}
-              />
-              <TextField
-                fullWidth
-                id="phone"
-                label="Phone Number"
-                name="phone"
-                autoComplete="tel"
-                value={formData.phone}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                required
-                error={touched.phone && errors.phone !== ""}
-                helperText={touched.phone && errors.phone}
-                sx={inputStyle}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start" sx={{ color: "#071b3f", fontWeight: 500 }}>
-                      +91
-                    </InputAdornment>
-                  ),
-                }}
-                inputProps={{
-                  inputMode: "numeric",
-                  maxLength: 10,
-                }}
+                {...field("email", "Email ID", { type: "email", autoComplete: "email", required: true })}
               />
             </Box>
 
-            {/* Row 2: Company, Location, Purpose */}
-            <Box
-              sx={{
-                display: "flex",
-                gap: 2,
-                mb: 2,
-                flexDirection: { xs: "column", sm: "row" },
-              }}
-            >
+            <Box sx={row}>
               <TextField
-                fullWidth
-                id="company"
-                label="Company (Optional)"
-                name="company"
-                autoComplete="organization"
-                value={formData.company}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                error={touched.company && errors.company !== ""}
-                helperText={touched.company && errors.company}
-                sx={inputStyle}
+                {...field("phone", "Phone Number", {
+                  autoComplete: "tel",
+                  required: true,
+                  InputProps: {
+                    startAdornment: (
+                      <InputAdornment position="start" sx={{ color: NAVY, fontWeight: 600 }}>
+                        +91
+                      </InputAdornment>
+                    ),
+                  },
+                  inputProps: { inputMode: "numeric", maxLength: 10 },
+                })}
               />
               <TextField
-                fullWidth
-                id="location"
-                label="Location (Optional)"
-                name="location"
-                autoComplete="address-level2"
-                value={formData.location}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                error={touched.location && errors.location !== ""}
-                helperText={touched.location && errors.location}
-                sx={inputStyle}
-                placeholder="City, State"
-              />
-              <TextField
-                fullWidth
-                id="purpose"
-                label="Purpose of Contact (Optional)"
-                name="purpose"
-                autoComplete="off"
-                value={formData.purpose}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                error={touched.purpose && errors.purpose !== ""}
-                helperText={touched.purpose && errors.purpose}
-                sx={inputStyle}
-                placeholder="Product inquiry, Support, etc."
+                {...field("company", "Company (Optional)", { autoComplete: "organization" })}
               />
             </Box>
 
-            {/* Row 3: Message */}
+            <Box sx={row}>
+              <TextField
+                {...field("location", "Location (Optional)", {
+                  autoComplete: "address-level2",
+                  placeholder: "City, State",
+                })}
+              />
+              <TextField
+                {...field("purpose", "Purpose of Contact (Optional)", {
+                  autoComplete: "off",
+                  placeholder: "Product inquiry, Support, etc.",
+                })}
+              />
+            </Box>
+
             <TextField
-              fullWidth
-              id="message"
-              label="Message"
-              name="message"
-              autoComplete="off"
-              multiline
-              rows={5}
-              value={formData.message}
-              onChange={handleChange}
-              onBlur={handleBlur}
-              required
-              error={touched.message && errors.message !== ""}
-              helperText={touched.message && errors.message}
-              sx={{ ...inputStyle, mb: 3 }}
+              {...field("message", "Message", {
+                autoComplete: "off",
+                multiline: true,
+                rows: 5,
+                required: true,
+                sx: { ...inputStyle, mb: 3.5 },
+              })}
             />
 
             <Button
               type="submit"
               variant="contained"
               disabled={loading}
+              disableElevation
+              endIcon={
+                !loading && (
+                  <Box
+                    component="svg"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    sx={{ transition: "transform 0.3s ease" }}
+                  >
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </Box>
+                )
+              }
               sx={{
-                backgroundColor: "#071b3f",
-                color: "white",
+                backgroundColor: YELLOW,
+                color: NAVY,
                 px: { xs: 4, md: 5 },
-                py: { xs: 1.3, md: 1.5 },
+                py: { xs: 1.4, md: 1.6 },
                 fontWeight: 700,
-                borderRadius: "8px",
+                fontSize: { xs: "14px", md: "15px" },
+                borderRadius: "4px",
                 textTransform: "none",
-                minWidth: "160px",
-                "&:hover": {
-                  backgroundColor: "#0b2a66",
-                },
+                minWidth: "180px",
+                transition: "background-color 0.3s ease, color 0.3s ease",
+                "&:hover": { backgroundColor: NAVY, color: YELLOW },
+                "&:hover svg": { transform: "translateX(5px)" },
+                "&.Mui-disabled": { backgroundColor: "#e6ebf4", color: NAVY_2 },
               }}
             >
-              {loading ? <CircularProgress size={24} sx={{ color: "white" }} /> : "Send Message"}
+              {loading ? <CircularProgress size={24} sx={{ color: NAVY }} /> : "Send Message"}
             </Button>
           </Box>
         </Box>

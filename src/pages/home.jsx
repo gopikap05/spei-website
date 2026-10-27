@@ -1,6 +1,7 @@
 import HeroSection from "../components/home/herosection.jsx";
 import AboutSection from "../components/home/about.jsx";
 import MissionVision from "../components/home/mission-vission.jsx";
+import VideoSection from "../components/home/video.jsx";
 import ProductsSection from "../components/home/products.jsx";
 import CTASection from "../components/home/cta.jsx";
 import HowWeWork from "../components/home/HowWeWork";
@@ -37,6 +38,7 @@ function Home() {
       <HeroSection />
       <AboutSection />
       <MissionVision />
+      <VideoSection />
       <ProductsSection />
       <CTASection />
       <HowWeWork />

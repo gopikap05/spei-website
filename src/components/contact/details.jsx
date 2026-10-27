@@ -1,24 +1,42 @@
-import { Box, Typography, Paper, Link } from "@mui/material";
+import { useEffect, useRef, useState } from "react";
+import { Box, Typography, Link } from "@mui/material";
+import { NavLink } from "react-router-dom";
 import PhoneIcon from "@mui/icons-material/Phone";
 import EmailIcon from "@mui/icons-material/Email";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
 import LinkedInIcon from "@mui/icons-material/LinkedIn";
 
+const NAVY = "#071b3f";
+const NAVY_2 = "#0b2a66";
+const YELLOW = "#FFC400";
+const GOLD_TEXT = "#7a6000";
+
+/* ---------- editable settings ---------- */
+
+const PHONE_DIGITS = "9500990032";
+const EMAIL = "spengineersindia2001@gmail.com";
+
+// Opens directions in Google Maps (used by the location row)
+const MAP_QUERY =
+  "Plot No 22, SF No 579/5A1, Rajaji Layout, Hosur, Krishnagiri, Tamil Nadu 635126";
+const MAP_LINK =
+  "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(MAP_QUERY);
+
 const contactDetails = [
   {
-    icon: <PhoneIcon sx={{ color: "#FFC400", fontSize: "22px" }} />,
+    icon: <PhoneIcon sx={{ fontSize: "22px" }} />,
     label: "Phone Number",
-    value: "9500990032",
-    href: "tel:9500990032",
+    value: `+91 ${PHONE_DIGITS}`,
+    href: `tel:+91${PHONE_DIGITS}`,
   },
   {
-    icon: <EmailIcon sx={{ color: "#FFC400", fontSize: "22px" }} />,
+    icon: <EmailIcon sx={{ fontSize: "22px" }} />,
     label: "Email Address",
-    value: "spengineersindia2001@gmail.com",
-    href: "mailto:spengineersindia2001@gmail.com",
+    value: EMAIL,
+    href: `mailto:${EMAIL}`,
   },
   {
-    icon: <LocationOnIcon sx={{ color: "#FFC400", fontSize: "22px" }} />,
+    icon: <LocationOnIcon sx={{ fontSize: "22px" }} />,
     label: "Our Location",
     value: (
       <>
@@ -27,11 +45,11 @@ const contactDetails = [
         Hosur Taluk, Krishnagiri District - 635126
       </>
     ),
-    href: "https://www.google.com/maps/dir/?api=1&destination=Plot%20No%2022%2C%20SF%20No%20579%2F5A1%2C%20Rajaji%20Layout%2C%20Hosur%2C%20Krishnagiri%2C%20Tamil%20Nadu%20635126",
+    href: MAP_LINK,
     external: true,
   },
   {
-    icon: <LinkedInIcon sx={{ color: "#FFC400", fontSize: "22px" }} />,
+    icon: <LinkedInIcon sx={{ fontSize: "22px" }} />,
     label: "LinkedIn",
     value: "Palanisamy K",
     href: "https://www.linkedin.com/in/palanisamy-k-47970b402/",
@@ -39,7 +57,6 @@ const contactDetails = [
   },
 ];
 
-// Policy sections for the right side
 const policySections = [
   {
     title: "Privacy Policy",
@@ -58,253 +75,298 @@ const policySections = [
   },
 ];
 
-function Details() {
-  const handleNavigation = (path) => {
-    window.scrollTo({ top: 0, behavior: "auto" });
-    // Use window.location for external navigation or if using React Router
-    window.location.href = path;
-  };
+/* ---------- helpers ---------- */
 
+const reduced = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+function useInView(threshold = 0.15) {
+  const ref = useRef(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (reduced() || !("IntersectionObserver" in window)) {
+      setSeen(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setSeen(true);
+          io.disconnect();
+        }
+      },
+      { threshold }
+    );
+    if (ref.current) io.observe(ref.current);
+    return () => io.disconnect();
+  }, [threshold]);
+  return [ref, seen];
+}
+
+const fade = (seen, delay = 0) => ({
+  opacity: seen ? 1 : 0,
+  transform: seen ? "none" : "translateY(18px)",
+  transition: `opacity 0.9s ease ${delay}s, transform 0.9s cubic-bezier(.22,.61,.36,1) ${delay}s`,
+});
+
+const overlineSx = {
+  display: "block",
+  color: GOLD_TEXT,
+  fontWeight: 700,
+  letterSpacing: 2.5,
+  fontSize: { xs: "11px", sm: "12px", md: "13px" },
+};
+
+const h2Sx = {
+  mt: 2,
+  color: NAVY,
+  fontWeight: 700,
+  lineHeight: 1.18,
+  letterSpacing: "-0.01em",
+  fontSize: { xs: "28px", sm: "34px", md: "42px", lg: "48px" },
+};
+
+const sectionSx = {
+  px: { xs: "16px", sm: "5%" },
+  py: { xs: "56px", sm: "72px", md: "88px", lg: "104px" },
+  width: "100%",
+  boxSizing: "border-box",
+};
+
+function Rule({ seen }) {
   return (
     <Box
       sx={{
-        px: { xs: "16px", sm: "5%" },
-        py: {
-          xs: "40px",
-          sm: "60px",
-          md: "80px",
-          lg: "100px",
-        },
-        backgroundColor: "#ffffff",
-        width: "100%",
-        boxSizing: "border-box",
+        mt: { xs: 3, md: 3.5 },
+        mb: { xs: 4, md: 5 },
+        height: "3px",
+        backgroundColor: YELLOW,
+        width: seen ? "72px" : "0px",
+        transition: "width 1s ease 0.5s",
       }}
-    >
-      <Box
-        sx={{
-          maxWidth: "1440px",
-          width: "100%",
-          mx: "auto",
-          display: "flex",
-          flexDirection: { xs: "column", md: "row" },
-          gap: { xs: 4, md: 6 },
-        }}
-      >
-        {/* Left Side - Contact Details (50%) */}
+    />
+  );
+}
+
+const Arrow = ({ size = 14 }) => (
+  <Box
+    component="svg"
+    className="arrow"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    sx={{ transition: "transform 0.35s ease", flexShrink: 0 }}
+  >
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </Box>
+);
+
+/* ===================================================================== */
+
+function Details() {
+  const [leftRef, leftSeen] = useInView(0.15);
+  const [polRef, polSeen] = useInView(0.15);
+
+  const toTop = () => window.scrollTo({ top: 0, behavior: "auto" });
+
+  return (
+    <>
+      {/* ================= CONTACT DETAILS ================= */}
+      <Box sx={{ ...sectionSx, backgroundColor: "#ffffff" }}>
         <Box
           sx={{
-            flex: { xs: 1, md: "0 0 50%" },
-            maxWidth: { xs: "100%", md: "50%" },
+            maxWidth: "1440px",
+            width: "100%",
+            mx: "auto",
           }}
         >
-          <Typography
-            variant="overline"
-            sx={{
-              color: "#D4AF37",
-              fontWeight: 700,
-              letterSpacing: 2,
-              fontSize: { xs: "11px", sm: "12px", md: "13px" },
-              display: "block",
-              mb: 0.5,
-            }}
-          >
-            REACH US DIRECTLY
-          </Typography>
-
-          <Typography
-            component="h2"
-            sx={{
-              fontWeight: 700,
-              color: "#071b3f",
-              mb: 0.1,
-              fontSize: { xs: "22px", sm: "26px", md: "30px" },
-            }}
-          >
-            Contact Details
-          </Typography>
-
-          <Box
-            sx={{
-              mb: 3,
-              width: "48px",
-              height: "4px",
-              borderRadius: "2px",
-              backgroundColor: "#FFC400",
-            }}
-          />
-
-          {contactDetails.map((item, index) => (
-            <Paper
-              key={index}
-              elevation={0}
-              sx={{
-                p: { xs: 1.5, md: 2 },
-                mb: 2,
-                borderRadius: "12px",
-                border: "1px solid rgba(0,0,0,0.07)",
-                transition: "all 0.3s ease",
-                "&:hover": {
-                  borderColor: "rgba(255,196,0,0.4)",
-                  transform: "translateX(4px)",
-                },
-              }}
-            >
-              <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-                <Box
-                  sx={{
-                    width: { xs: 40, sm: 44, md: 48 },
-                    height: { xs: 40, sm: 44, md: 48 },
-                    borderRadius: "10px",
-                    backgroundColor: "rgba(255,196,0,0.1)",
-                    border: "1px solid rgba(255,196,0,0.25)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                  }}
-                >
-                  {item.icon}
-                </Box>
-
-                <Box>
-                  <Typography 
-                    sx={{ 
-                      fontWeight: 700, 
-                      color: "#071b3f", 
-                      fontSize: { xs: "12px", sm: "13px", md: "14px" }, 
-                      mb: 0.5 
-                    }}
-                  >
-                    {item.label}
-                  </Typography>
-                  <Link
-                    href={item.href}
-                    {...(item.external ? { target: "_blank", rel: "noopener" } : {})}
-                    underline="none"
-                    sx={{
-                      color: "#111827",
-                      fontSize: { xs: "13px", sm: "14px", md: "15px" },
-                      transition: "color 0.2s ease",
-                      display: "inline-block",
-                      "&:hover": {
-                        color: "#071b3f",
-                      },
-                    }}
-                  >
-                    {item.label === "Phone Number" ? `+91 ${item.value}` : item.value}
-                  </Link>
-                </Box>
-              </Box>
-            </Paper>
-          ))}
-        </Box>
-
-        {/* Right Side - Policies (50%) */}
-        <Box
-          sx={{
-            flex: { xs: 1, md: "0 0 50%" },
-            maxWidth: { xs: "100%", md: "45%" },
-          }}
-        >
-          <Box
-            sx={{
-              position: { md: "sticky" },
-              top: { md: "100px" },
-            }}
-          >
-            <Typography
-              variant="overline"
-              sx={{
-                color: "#D4AF37",
-                fontWeight: 700,
-                letterSpacing: 2,
-                fontSize: { xs: "11px", sm: "12px", md: "13px" },
-                display: "block",
-                mb: 0.5,
-              }}
-            >
-              LEGAL
+          {/* details */}
+          <Box ref={leftRef}>
+            <Typography variant="overline" sx={{ ...overlineSx, ...fade(leftSeen, 0) }}>
+              REACH US DIRECTLY
             </Typography>
-
-            <Typography
-              component="h2"
-              sx={{
-                fontWeight: 700,
-                color: "#071b3f",
-                mb: 0.1,
-                fontSize: { xs: "22px", sm: "26px", md: "30px" },
-              }}
-            >
-              Policies
+            <Typography component="h2" sx={{ ...h2Sx, ...fade(leftSeen, 0.1) }}>
+              Contact Details
             </Typography>
+            <Rule seen={leftSeen} />
 
             <Box
               sx={{
-                mb: 3,
-                width: "48px",
-                height: "4px",
-                borderRadius: "2px",
-                backgroundColor: "#FFC400",
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+                columnGap: { md: 8, lg: 12 },
+                borderBottom: "1px solid #dfe5f0",
               }}
-            />
+            >
+              {contactDetails.map((item, i) => (
+                <Box
+                  key={item.label}
+                  sx={{
+                    position: "relative",
+                    display: "grid",
+                    gridTemplateColumns: { xs: "44px 1fr", md: "52px 1fr" },
+                    columnGap: { xs: 2, md: 3 },
+                    alignItems: "center",
+                    py: { xs: 2.5, md: 3 },
+                    borderTop: "1px solid #dfe5f0",
+                    ...fade(leftSeen, 0.25 + i * 0.1),
+                    "&::before": {
+                      content: '""',
+                      position: "absolute",
+                      left: 0,
+                      top: -1,
+                      height: "2px",
+                      width: "100%",
+                      backgroundColor: YELLOW,
+                      transform: "scaleX(0)",
+                      transformOrigin: "left",
+                      transition: "transform 0.5s ease",
+                    },
+                    "@media (hover: hover)": {
+                      "&:hover::before": { transform: "scaleX(1)" },
+                      "&:hover .ic": { backgroundColor: YELLOW, color: NAVY },
+                    },
+                  }}
+                >
+                  <Box
+                    className="ic"
+                    sx={{
+                      width: { xs: 44, md: 52 },
+                      height: { xs: 44, md: 52 },
+                      borderRadius: "50%",
+                      backgroundColor: NAVY,
+                      color: YELLOW,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      transition: "all 0.35s ease",
+                    }}
+                  >
+                    {item.icon}
+                  </Box>
 
-            {policySections.map((policy, index) => (
-              <Paper
-                key={index}
-                elevation={0}
-                onClick={() => handleNavigation(policy.link)}
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography
+                      sx={{ fontWeight: 700, color: GOLD_TEXT, fontSize: { xs: "12px", md: "13px" }, mb: 0.5, letterSpacing: "0.04em" }}
+                    >
+                      {item.label}
+                    </Typography>
+                    <Link
+                      href={item.href}
+                      {...(item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                      underline="none"
+                      sx={{
+                        color: NAVY,
+                        fontWeight: 600,
+                        lineHeight: 1.6,
+                        fontSize: { xs: "15px", md: "17px" },
+                        wordBreak: "break-word",
+                        "&:hover": { color: NAVY_2, textDecoration: "underline", textDecorationColor: YELLOW, textUnderlineOffset: "4px", textDecorationThickness: "2px" },
+                        "&:focus-visible": { outline: `3px solid ${YELLOW}`, outlineOffset: "3px" },
+                      }}
+                    >
+                      {item.value}
+                    </Link>
+                  </Box>
+                </Box>
+              ))}
+            </Box>
+          </Box>
+
+        </Box>
+      </Box>
+
+      {/* ================= POLICIES ================= */}
+      <Box sx={{ ...sectionSx, backgroundColor: "#f5f7fb" }}>
+        <Box ref={polRef} sx={{ maxWidth: "1440px", width: "100%", mx: "auto" }}>
+          <Typography variant="overline" sx={{ ...overlineSx, ...fade(polSeen, 0) }}>
+            LEGAL
+          </Typography>
+          <Typography component="h2" sx={{ ...h2Sx, ...fade(polSeen, 0.1) }}>
+            Policies
+          </Typography>
+          <Rule seen={polSeen} />
+
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" },
+              borderTop: "1px solid #dfe5f0",
+              borderLeft: { md: "1px solid #dfe5f0" },
+            }}
+          >
+            {policySections.map((policy, i) => (
+              <Box
+                key={policy.title}
+                component={NavLink}
+                to={policy.link}
+                onClick={toTop}
                 sx={{
-                  p: { xs: 1.5, md: 2 },
-                  mb: 2,
-                  borderRadius: "12px",
-                  border: "1px solid rgba(0,0,0,0.07)",
-                  transition: "all 0.3s ease",
-                  cursor: "pointer",
-                  "&:hover": {
-                    borderColor: "rgba(255,196,0,0.4)",
-                    transform: "translateX(4px)",
-                    boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
+                  position: "relative",
+                  display: "flex",
+                  flexDirection: "column",
+                  p: { xs: 3, md: 4 },
+                  textDecoration: "none",
+                  color: "inherit",
+                  borderBottom: "1px solid #dfe5f0",
+                  borderRight: { md: "1px solid #dfe5f0" },
+                  backgroundColor: "#fff",
+                  ...fade(polSeen, 0.25 + i * 0.1),
+                  transition: `opacity 0.9s ease ${0.25 + i * 0.1}s, transform 0.9s cubic-bezier(.22,.61,.36,1) ${0.25 + i * 0.1}s, background-color 0.3s ease`,
+                  "&::before": {
+                    content: '""',
+                    position: "absolute",
+                    top: -1,
+                    left: 0,
+                    right: 0,
+                    height: "3px",
+                    backgroundColor: YELLOW,
+                    transform: "scaleX(0)",
+                    transformOrigin: "left",
+                    transition: "transform 0.45s ease",
+                  },
+                  "&:focus-visible": { outline: `3px solid ${YELLOW}`, outlineOffset: "-3px" },
+                  "@media (hover: hover)": {
+                    "&:hover": { backgroundColor: "#f7f9fd" },
+                    "&:hover::before": { transform: "scaleX(1)" },
+                    "&:hover .arrow": { transform: "translateX(4px)" },
                   },
                 }}
               >
-                <Typography
-                  sx={{
-                    fontWeight: 700,
-                    color: "#071b3f",
-                    fontSize: { xs: "14px", sm: "15px", md: "16px" },
-                    mb: 1,
-                  }}
-                >
+                <Typography sx={{ fontWeight: 700, color: NAVY, fontSize: { xs: "18px", md: "20px" }, mb: 1.5 }}>
                   {policy.title}
                 </Typography>
-                <Typography
-                  sx={{
-                    color: "#4b5563",
-                    fontSize: { xs: "12px", sm: "13px", md: "14px" },
-                    lineHeight: 1.6,
-                  }}
-                >
+                <Typography sx={{ color: "#3a4256", fontSize: { xs: "14px", md: "15px" }, lineHeight: 1.75 }}>
                   {policy.content}
                 </Typography>
-                <Typography
+                <Box
                   sx={{
-                    color: "#071b3f",
-                    fontSize: "14px",
-                    mt: 1.5,
+                    mt: "auto",
+                    pt: 3,
                     display: "flex",
                     alignItems: "center",
-                    gap: 0.5,
-                    "&:hover": { textDecoration: "underline" },
+                    gap: 1,
+                    color: GOLD_TEXT,
+                    fontWeight: 700,
+                    fontSize: "13px",
                   }}
                 >
-                  Read More →
-                </Typography>
-              </Paper>
+                  Read More
+                  <Arrow size={13} />
+                </Box>
+              </Box>
             ))}
           </Box>
         </Box>
       </Box>
-    </Box>
+    </>
   );
 }
 
